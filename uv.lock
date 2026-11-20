@@ -3925,6 +3925,7 @@ version = "0.1.0"
 source = { editable = "api" }
 dependencies = [
     { name = "alembic" },
+    { name = "cohere" },
     { name = "fastapi" },
     { name = "langchain-anthropic" },
     { name = "langchain-openai" },
@@ -3947,6 +3948,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.16" },
+    { name = "cohere", specifier = ">=7.3" },
     { name = "fastapi", specifier = ">=0.120" },
     { name = "langchain-anthropic", specifier = ">=1" },
     { name = "langchain-openai", specifier = ">=1" },

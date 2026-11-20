@@ -11,12 +11,15 @@ class Settings(BaseSettings):
 
     anthropic_api_key: str = ""
     openai_api_key: str = ""
+    cohere_api_key: str = ""
 
     database_url: str = "postgresql+psycopg://app:app@localhost:5432/site_assistant"
     media_dir: Path = Path("/data/media")
+    photos_dir: Path = Path("/data/photos")
 
     # Model roles. Names are config, never hard-coded, so experiments can compare them.
     model_agent: str = "claude-sonnet-5-5"
+    model_chat: str = "gpt-6-luna"
     model_vision: str = "claude-haiku-5-5"
     model_fast: str = "claude-haiku-5-5"
     model_transcribe: str = "gpt-transcribe"

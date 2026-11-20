@@ -88,6 +88,7 @@ services:
     volumes:
       - ./api/src:/app/api/src
       - media:/data/media
+      - ./data/Construction-Photos:/data/photos:ro
     depends_on:
       db:
         condition: service_healthy

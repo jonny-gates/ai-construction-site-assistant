@@ -21,6 +21,18 @@ class HealthStatus(BaseModel):
     pgvector: str | None = None
 
 
+class Photo(BaseModel):
+    id: int
+    image_file: str
+    description: str
+    relevance: float
+
+
+class Reply(BaseModel):
+    answer: str
+    photos: list[Photo]
+
+
 class ApiError(Exception):
     """The API returned an error or could not be reached."""
 
@@ -46,6 +58,17 @@ class ApiClient:
     def create_chat(self, title: str | None = None) -> ChatSummary:
         payload = {"title": title} if title else {}
         return ChatSummary.model_validate(self._request("POST", "/chats", json=payload))
+
+    def reply(self, messages: list[dict[str, str]]) -> Reply:
+        """Send the whole conversation; get the assistant's answer and any photos it found."""
+        # A turn that searches photos makes two model calls plus a rerank, so allow far more
+        # than the 10s default.
+        response = self._http.post("/chats/reply", json={"messages": messages}, timeout=120)
+        response.raise_for_status()
+        return Reply.model_validate(response.json())
+
+    def photo(self, image_file: str) -> bytes:
+        return self._http.get(f"/photos/{image_file}").content
 
     def _request(self, method: str, path: str, json: object | None = None) -> object:
         try:

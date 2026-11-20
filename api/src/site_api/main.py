@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from site_api.config import get_settings
@@ -46,6 +47,13 @@ def create_app() -> FastAPI:
     )
     app.include_router(health.router)
     app.include_router(chats.router)
+    # Site photos, e.g. /photos/B1080_Stairs/55_3618294009.jpg. check_dir=False because the
+    # tests build the app on machines without that folder.
+    app.mount(
+        "/photos",
+        StaticFiles(directory=get_settings().photos_dir, check_dir=False),
+        name="photos",
+    )
     return app
 
 
