@@ -24,6 +24,8 @@ Langfuse sign-in uses `LANGFUSE_INIT_USER_EMAIL` and `LANGFUSE_INIT_USER_PASSWOR
 
 Low on memory? `make up-lite` starts the app without Langfuse.
 
+Port already taken? Set `API_PORT`, `UI_PORT` or `LANGFUSE_PORT` in `.env`.
+
 ## Everyday commands
 
 ```bash

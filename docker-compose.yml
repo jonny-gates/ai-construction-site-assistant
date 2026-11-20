@@ -2,7 +2,7 @@ name: site-assistant
 
 x-langfuse-env: &langfuse-env
   DATABASE_URL: postgresql://langfuse:langfuse@db:5432/langfuse
-  NEXTAUTH_URL: http://localhost:3000
+  NEXTAUTH_URL: http://localhost:${LANGFUSE_PORT:-3000}
   NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
   SALT: ${SALT}
   ENCRYPTION_KEY: ${ENCRYPTION_KEY}
@@ -84,7 +84,7 @@ services:
       - --reload-dir
       - /app/api/src
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     volumes:
       - ./api/src:/app/api/src
       - media:/data/media
@@ -119,7 +119,7 @@ services:
       - --server.headless
       - "true"
     ports:
-      - "8501:8501"
+      - "${UI_PORT:-8501}:8501"
     volumes:
       - ./ui/src:/app/ui/src
     depends_on:
@@ -166,10 +166,11 @@ services:
       LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME}
       LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD}
     ports:
-      - "3000:3000"
+      - "${LANGFUSE_PORT:-3000}:3000"
     depends_on: *langfuse-depends-on
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost:3000/api/public/health || exit 1"]
+      # Next.js binds to the container hostname, not localhost.
+      test: ["CMD-SHELL", "wget -qO /dev/null http://$$HOSTNAME:3000/api/public/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 30
