@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Construction Site AI Assistant POC (uv workspace root)"
 requires-python = ">=3.12"
 dependencies = [
+    "cohere>=7.3.2",
     "datasets>=5.2.0",
     "google>=3.0.0",
     "google-genai>=3.6.1",
