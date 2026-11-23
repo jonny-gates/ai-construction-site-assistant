@@ -15,7 +15,11 @@ dependencies = [
 ]
 
 [tool.uv.workspace]
-members = ["api", "ui"]
+members = [
+    "api",
+    "ui",
+    "photos-mcp-server/photos-mcp-server",
+]
 
 [dependency-groups]
 dev = [
