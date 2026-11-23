@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from site_api import assistant
+from site_api.agent import graph as agent
 from site_api.db.repositories import ChatRepository
 from site_api.db.session import get_session
-from site_api.schemas.chats import ChatCreate, ChatOut, ReplyOut, ReplyRequest
+from site_api.schemas.chats import ChatCreate, ChatOut, MessageIn, MessageOut
 
 router = APIRouter(prefix="/chats", tags=["chats"])
 
@@ -30,9 +31,14 @@ async def create_chat(body: ChatCreate, repo: ChatRepo) -> ChatOut:
     return ChatOut.model_validate(await repo.create(body.title))
 
 
-# A plain `def`, not `async def`: FastAPI runs it in a thread, so the blocking OpenAI, Postgres
-# and Cohere calls don't hold up other requests. Stateless: the UI sends the whole conversation.
-@router.post("/reply", response_model=ReplyOut)
-def reply(body: ReplyRequest) -> ReplyOut:
-    messages = [message.model_dump() for message in body.messages]
-    return ReplyOut.model_validate(assistant.reply(messages))
+# A chat's messages live in the LangGraph checkpointer under the chat's id, not in our own tables.
+@router.get("/{chat_id}/messages", response_model=list[MessageOut])
+async def list_messages(chat_id: uuid.UUID, request: Request) -> list[MessageOut]:
+    messages = await agent.get_messages(request.app.state.graph, chat_id)
+    return [MessageOut.model_validate(message) for message in messages]
+
+
+@router.post("/{chat_id}/messages", response_model=MessageOut)
+async def send_message(chat_id: uuid.UUID, body: MessageIn, request: Request) -> MessageOut:
+    reply = await agent.send_message(request.app.state.graph, chat_id, body.content)
+    return MessageOut.model_validate(reply)

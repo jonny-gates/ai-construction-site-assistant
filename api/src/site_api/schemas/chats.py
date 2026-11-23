@@ -24,22 +24,17 @@ class HealthOut(BaseModel):
     pgvector: str | None = None
 
 
-class ChatMessage(BaseModel):
-    role: str  # "user" or "assistant"
+class MessageIn(BaseModel):
     content: str
-
-
-class ReplyRequest(BaseModel):
-    messages: list[ChatMessage]
 
 
 class Photo(BaseModel):
     id: int
     image_file: str
     description: str
-    relevance: float
 
 
-class ReplyOut(BaseModel):
-    answer: str
-    photos: list[Photo]
+class MessageOut(BaseModel):
+    role: str  # "user" or "assistant"
+    content: str
+    photos: list[Photo] = []

@@ -83,18 +83,19 @@ def rrf(*ranked_lists: list[tuple[int, float]], k: int = RRF_K) -> list[tuple[in
     return sorted(scores.items(), key=lambda item: item[1], reverse=True)
 
 
+def get_photos(ids: list[int]) -> dict[int, dict]:
+    """Look up photos by id, as {photo_id: {"id", "image_file", "description"}}."""
+    rows = db().execute(
+        "SELECT id, image_file, description FROM construction_photos WHERE id = ANY(%s)", (ids,)
+    )
+    return {id_: {"id": id_, "image_file": f, "description": d} for id_, f, d in rows}
+
+
 def rerank(query: str, candidates: list[tuple[int, float]]) -> list[dict]:
     """Re-score candidates with Cohere's reranker, which reads query and description together.
     Returns the top RERANK_TOP_N as photo dicts with a relevance score, best first."""
     ids = [pid for pid, _ in candidates]
-    rows = (
-        db()
-        .execute(
-            "SELECT id, image_file, description FROM construction_photos WHERE id = ANY(%s)", (ids,)
-        )
-        .fetchall()
-    )
-    photos = {id_: {"id": id_, "image_file": f, "description": d} for id_, f, d in rows}
+    photos = get_photos(ids)
 
     response = co.rerank(
         model=RERANK_MODEL,

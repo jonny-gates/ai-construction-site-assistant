@@ -1,7 +1,8 @@
-"""SQLAlchemy models for the five app tables.
+"""SQLAlchemy models for the four app tables.
 
-LangGraph's checkpointer creates its own tables (checkpoints, checkpoint_blobs,
-checkpoint_writes, checkpoint_migrations); Alembic ignores them in migrations/env.py.
+Chat messages aren't stored here: LangGraph's checkpointer keeps them, under the chat's id, in
+its own tables (checkpoints, checkpoint_blobs, checkpoint_writes, checkpoint_migrations).
+Alembic ignores those in migrations/env.py.
 """
 
 from __future__ import annotations
@@ -40,25 +41,6 @@ class Chat(Base):
     __table_args__ = (Index("ix_chats_updated_at", "updated_at"),)
 
 
-class Message(Base):
-    """The UI-facing log. LangGraph's checkpoint holds the model-facing state."""
-
-    __tablename__ = "messages"
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    chat_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("chats.id", ondelete="CASCADE"), nullable=False
-    )
-    role: Mapped[str] = mapped_column(Text, nullable=False)
-    content: Mapped[str] = mapped_column(Text, nullable=False)
-    langfuse_trace_id: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-
-    __table_args__ = (Index("ix_messages_chat_id_created_at", "chat_id", "created_at"),)
-
-
 class Media(Base):
     """A photo or voice note. Files live on the media volume; the row stores the key."""
 
@@ -67,9 +49,6 @@ class Media(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     chat_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("chats.id", ondelete="CASCADE"), nullable=False
-    )
-    message_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid, ForeignKey("messages.id", ondelete="SET NULL"), nullable=True
     )
     kind: Mapped[str] = mapped_column(Text, nullable=False)  # photo | audio
     storage_key: Mapped[str] = mapped_column(Text, nullable=False)
@@ -105,9 +84,6 @@ class Record(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     chat_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("chats.id", ondelete="CASCADE"), nullable=False
-    )
-    source_message_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid, ForeignKey("messages.id", ondelete="SET NULL"), nullable=True
     )
     record_type: Mapped[str] = mapped_column(Text, nullable=False)
     schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

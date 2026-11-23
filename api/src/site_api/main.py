@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
+from site_api.agent.graph import workflow
 from site_api.config import get_settings
 from site_api.db.session import make_engine, make_session_factory
 from site_api.llm.tracing import init_langfuse
@@ -26,10 +27,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.session_factory = make_session_factory(engine)
     langfuse = init_langfuse(settings)
 
-    # The checkpointer owns its own tables; setup() is idempotent.
+    # The checkpointer owns its own tables; setup() is idempotent. It stores every chat's
+    # messages, so the graph is compiled with it once here and shared by all requests.
     async with AsyncPostgresSaver.from_conn_string(settings.psycopg_dsn) as checkpointer:
         await checkpointer.setup()
-        app.state.checkpointer = checkpointer
+        app.state.graph = workflow.compile(checkpointer=checkpointer)
         log.info("api ready")
         yield
 

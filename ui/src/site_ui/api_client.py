@@ -25,12 +25,12 @@ class Photo(BaseModel):
     id: int
     image_file: str
     description: str
-    relevance: float
 
 
-class Reply(BaseModel):
-    answer: str
-    photos: list[Photo]
+class Message(BaseModel):
+    role: str
+    content: str
+    photos: list[Photo] = []
 
 
 class ApiError(Exception):
@@ -59,13 +59,19 @@ class ApiClient:
         payload = {"title": title} if title else {}
         return ChatSummary.model_validate(self._request("POST", "/chats", json=payload))
 
-    def reply(self, messages: list[dict[str, str]]) -> Reply:
-        """Send the whole conversation; get the assistant's answer and any photos it found."""
+    def list_messages(self, chat_id: str) -> list[Message]:
+        data = self._request("GET", f"/chats/{chat_id}/messages")
+        return [Message.model_validate(item) for item in data]
+
+    def send_message(self, chat_id: str, content: str) -> Message:
+        """Send one message; the API remembers the rest of the chat. Returns the answer."""
         # A turn that searches photos makes two model calls plus a rerank, so allow far more
         # than the 10s default.
-        response = self._http.post("/chats/reply", json={"messages": messages}, timeout=120)
+        response = self._http.post(
+            f"/chats/{chat_id}/messages", json={"content": content}, timeout=120
+        )
         response.raise_for_status()
-        return Reply.model_validate(response.json())
+        return Message.model_validate(response.json())
 
     def photo(self, image_file: str) -> bytes:
         return self._http.get(f"/photos/{image_file}").content
