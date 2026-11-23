@@ -132,15 +132,28 @@ services:
       timeout: 5s
       retries: 20
       start_period: 10s
+
   photos_mcp_server:
     build:
       context: .
       dockerfile: photos_mcp_server/Dockerfile
+    image: site-assistant-photos-mcp
+    env_file: .env
     ports:
-      - "8000:8000"
-    env_file:
-      - .env
+      - "${PHOTOS_MCP_PORT:-8001}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
+    healthcheck:
+      # The MCP endpoint rejects plain GETs, so just check the port is accepting connections.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 8000), timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   # ---- Langfuse stack (profile: langfuse), adapted from Langfuse's official docker-compose.yml ----
   langfuse-worker:

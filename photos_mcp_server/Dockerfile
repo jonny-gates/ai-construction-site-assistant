@@ -1,40 +1,36 @@
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PYTHONOPTIMIZE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
 WORKDIR /app
 
-# Copy workspace root files for dependency resolution
+# Dependency layer: workspace metadata only (uv reads every member's pyproject to load the
+# workspace), so it is cached until a pyproject or the lock changes.
 COPY pyproject.toml uv.lock ./
-
-# Copy package files and source
-COPY photos_mcp_server ./photos_mcp_server
-
-ENV UV_COMPILE_BYTECODE=1
-
-# Install dependencies including workspace packages
+COPY api/pyproject.toml api/
+COPY ui/pyproject.toml ui/
+COPY photos_mcp_server/pyproject.toml photos_mcp_server/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package photos_mcp_server
+    uv sync --frozen --no-dev --no-install-workspace --package photos-mcp-server
 
-# Enable bytecode compilation and Python optimization
-ENV PYTHONOPTIMIZE=1
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONDONTWRITEBYTECODE=1
+# Project layer
+COPY photos_mcp_server/ photos_mcp_server/
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --package photos-mcp-server
 
-# Set PATH to use the virtual environment
 ENV PATH="/app/.venv/bin:$PATH"
-ENV PYTHONPATH="photos_mcp_server/src:$PYTHONPATH"
 
-# Create non-root user and set permissions
+# Non-root user
 RUN addgroup --system app && \
     adduser --system --ingroup app app && \
     chown -R app:app /app
-
-# Switch to non-root user
 USER app
 
-# Expose the MCP server port
+WORKDIR /app/photos_mcp_server
 EXPOSE 8000
-
-WORKDIR /photos_mcp_server/src
-
-# Command to run the application
 CMD ["python", "-m", "photos_mcp_server.main"]

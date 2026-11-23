@@ -18,7 +18,7 @@ dependencies = [
 members = [
     "api",
     "ui",
-    "photos-mcp-server/photos-mcp-server",
+    "photos_mcp_server",
 ]
 
 [dependency-groups]

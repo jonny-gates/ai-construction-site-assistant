@@ -3,11 +3,9 @@ from functools import cache
 
 import cohere
 import psycopg
+from openai import OpenAI
 
-from site_api.config import get_settings
-from site_api.llm import registry
-
-settings = get_settings()
+from photos_mcp_server.core.config import config as settings
 
 CANDIDATES = 30  # results each retriever (vector, keyword) returns
 RRF_K = 60  # Reciprocal Rank Fusion smoothing constant; 60 is the standard default
@@ -15,7 +13,7 @@ RERANK_MODEL = "rerank-v5.0-pro"
 RERANK_TOP_N = 5  # photos kept after reranking
 NO_MATCH_THRESHOLD = 0.4  # below this rerank score, a photo isn't relevant enough to show
 
-openai_client = registry.openai_client(settings)
+openai_client = OpenAI(api_key=settings.openai_api_key)
 co = cohere.ClientV2(api_key=settings.cohere_api_key)
 
 
