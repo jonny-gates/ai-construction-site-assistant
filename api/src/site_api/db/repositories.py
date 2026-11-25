@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+import uuid
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from site_api.db.models import Chat
+from site_api.db.models import Chat, Task
 
 
 @dataclass(frozen=True)
@@ -42,3 +45,32 @@ class ChatRepository:
         await self._session.flush()
         await self._session.refresh(chat)
         return chat
+
+
+class TaskRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def list_all(self) -> Sequence[Task]:
+        """Open tasks first, soonest due first, undated ones last."""
+        stmt = select(Task).order_by(
+            Task.completed, Task.due_at.asc().nulls_last(), Task.created_at
+        )
+        return (await self._session.execute(stmt)).scalars().all()
+
+    async def create(self, description: str, due_at: datetime | None = None) -> Task:
+        task = Task(description=description, due_at=due_at)
+        self._session.add(task)
+        await self._session.flush()
+        await self._session.refresh(task)
+        return task
+
+    async def update(self, task_id: uuid.UUID, changes: Mapping[str, Any]) -> Task | None:
+        """Set the given fields; returns None if there is no such task."""
+        task = await self._session.get(Task, task_id)
+        if task is None:
+            return None
+        for field, value in changes.items():
+            setattr(task, field, value)
+        await self._session.flush()
+        return task

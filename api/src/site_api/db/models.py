@@ -1,4 +1,4 @@
-"""SQLAlchemy models for the four app tables.
+"""SQLAlchemy models for the app tables.
 
 Chat messages aren't stored here: LangGraph's checkpointer keeps them, under the chat's id, in
 its own tables (checkpoints, checkpoint_blobs, checkpoint_writes, checkpoint_migrations).
@@ -12,7 +12,18 @@ from datetime import datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, Text, Uuid, func
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+    Uuid,
+    false,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -114,4 +125,21 @@ class RecordMedia(Base):
     )
     media_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("media.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class Task(Base):
+    """A to-do item."""
+
+    __tablename__ = "tasks"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    # server_default too, so rows inserted outside the ORM still get a value.
+    completed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
