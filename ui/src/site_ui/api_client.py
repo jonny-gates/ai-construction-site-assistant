@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
 from datetime import datetime
+from typing import Any
 
 import httpx
 from pydantic import BaseModel
@@ -63,15 +66,18 @@ class ApiClient:
         data = self._request("GET", f"/chats/{chat_id}/messages")
         return [Message.model_validate(item) for item in data]
 
-    def send_message(self, chat_id: str, content: str) -> Message:
-        """Send one message; the API remembers the rest of the chat. Returns the answer."""
-        # A turn that searches photos makes two model calls plus a rerank, so allow far more
-        # than the 10s default.
-        response = self._http.post(
-            f"/chats/{chat_id}/messages", json={"content": content}, timeout=120
-        )
-        response.raise_for_status()
-        return Message.model_validate(response.json())
+    def stream_message(self, chat_id: str, content: str) -> Iterator[dict[str, Any]]:
+        """Send one message (the API remembers the rest of the chat) and yield the agent's
+        events as they arrive: tool_call, tool_result, then final_answer (or error)."""
+        # With a stream, the timeout is the longest wait between chunks, not for the whole
+        # reply. A model call plus a rerank can still take a while, so allow more than 10s.
+        with self._http.stream(
+            "POST", f"/chats/{chat_id}/messages/stream", json={"content": content}, timeout=120
+        ) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if line.startswith("data: "):  # blank lines separate the events
+                    yield json.loads(line.removeprefix("data: "))
 
     def photo(self, image_file: str) -> bytes:
         return self._http.get(f"/photos/{image_file}").content

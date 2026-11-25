@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import json
 import uuid
+from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from site_api.agent import graph as agent
@@ -42,3 +45,19 @@ async def list_messages(chat_id: uuid.UUID, request: Request) -> list[MessageOut
 async def send_message(chat_id: uuid.UUID, body: MessageIn, request: Request) -> MessageOut:
     reply = await agent.send_message(request.app.state.graph, chat_id, body.content)
     return MessageOut.model_validate(reply)
+
+
+# The same turn as above, but sent back as it happens: one `data: {json}` line per agent step
+# (Server-Sent Events format), ending with a `final_answer` event.
+@router.post("/{chat_id}/messages/stream")
+async def stream_message(
+    chat_id: uuid.UUID, body: MessageIn, request: Request
+) -> StreamingResponse:
+    async def events() -> AsyncIterator[str]:
+        try:
+            async for event in agent.stream_message(request.app.state.graph, chat_id, body.content):
+                yield f"data: {json.dumps(event)}\n\n"
+        except Exception as exc:  # the 200 has already gone out, so report the error in the stream
+            yield f"data: {json.dumps({'type': 'error', 'detail': str(exc)})}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")

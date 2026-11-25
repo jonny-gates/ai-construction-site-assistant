@@ -66,3 +66,22 @@ def test_unreachable_api_raises_api_error() -> None:
         assert "unreachable" in str(exc)
     else:
         raise AssertionError("expected ApiError")
+
+
+def test_stream_message_yields_events() -> None:
+    body = (
+        b'data: {"type": "tool_call", "name": "search_photos", "args": {"query": "pipes"}}\n\n'
+        b'data: {"type": "tool_result", "name": "search_photos", "found": 2}\n\n'
+        b'data: {"type": "final_answer", "message": {"role": "assistant", "content": "Two."}}\n\n'
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert request.url.path == "/chats/abc/messages/stream"
+        assert request.read() == b'{"content":"any pipes?"}'
+        return httpx.Response(200, content=body, headers={"content-type": "text/event-stream"})
+
+    events = list(_client(handler).stream_message("abc", "any pipes?"))
+    assert [event["type"] for event in events] == ["tool_call", "tool_result", "final_answer"]
+    assert events[0]["args"] == {"query": "pipes"}
+    assert events[2]["message"]["content"] == "Two."

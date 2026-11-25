@@ -8,10 +8,12 @@ the photos each answer cites) is saved under the chat's id, which LangGraph call
 """
 
 import operator
+from collections.abc import AsyncIterator, Iterator
 from typing import Annotated, Any
 from uuid import uuid4
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
@@ -122,7 +124,7 @@ workflow.add_edge("tool_node", "agent_node")
 ### Running it
 
 
-def thread(chat_id: Any) -> dict:
+def thread(chat_id: Any) -> RunnableConfig:
     return {"configurable": {"thread_id": str(chat_id)}}
 
 
@@ -140,6 +142,36 @@ async def send_message(graph: CompiledStateGraph, chat_id: Any, content: str) ->
     """Run one turn. The checkpointer loads the chat's earlier messages and saves the new ones."""
     state = await graph.ainvoke({"messages": [HumanMessage(content)]}, thread(chat_id))
     return to_dict(state["messages"][-1], state["photo_ids"])
+
+
+def to_events(node: str, changes: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    """Turn one node's update (what the node returned) into events for the UI."""
+    messages = changes["messages"]
+    if node == "tool_node":
+        for message in messages:  # one ToolMessage per search (they can run in parallel)
+            found = sum(line.startswith("- Photo") for line in message.content.splitlines())
+            yield {"type": "tool_result", "name": message.name, "found": found}
+    elif messages[-1].tool_calls:  # agent_node asked for searches; tool_node runs next
+        for call in messages[-1].tool_calls:
+            yield {"type": "tool_call", "name": call["name"], "args": call["args"]}
+    else:  # agent_node answered (FinalResponse already turned into a plain AIMessage)
+        answer = to_dict(messages[-1], changes["photo_ids"])
+        yield {"type": "final_answer", "message": answer}
+
+
+async def stream_message(
+    graph: CompiledStateGraph, chat_id: Any, content: str
+) -> AsyncIterator[dict[str, Any]]:
+    """Run one turn like send_message, but yield events as each node finishes.
+
+    stream_mode="updates" gives {node_name: what_that_node_returned} after every step.
+    """
+    async for update in graph.astream(
+        {"messages": [HumanMessage(content)]}, thread(chat_id), stream_mode="updates"
+    ):
+        for node, changes in update.items():
+            for event in to_events(node, changes):
+                yield event
 
 
 async def get_messages(graph: CompiledStateGraph, chat_id: Any) -> list[dict]:

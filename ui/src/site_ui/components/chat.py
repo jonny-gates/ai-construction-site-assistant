@@ -13,15 +13,40 @@ def _photo(_client: ApiClient, image_file: str) -> bytes:
     return _client.photo(image_file)
 
 
+def _render_content(client: ApiClient, message: Message) -> None:
+    st.markdown(message.content)
+    if message.photos:
+        st.image(
+            [_photo(client, photo.image_file) for photo in message.photos],
+            caption=[f"Photo {photo.id}" for photo in message.photos],
+            width=PHOTO_WIDTH,
+        )
+
+
 def _render_message(client: ApiClient, message: Message) -> None:
     with st.chat_message(message.role):
-        st.markdown(message.content)
-        if message.photos:
-            st.image(
-                [_photo(client, photo.image_file) for photo in message.photos],
-                caption=[f"Photo {photo.id}" for photo in message.photos],
-                width=PHOTO_WIDTH,
-            )
+        _render_content(client, message)
+
+
+def _stream_reply(client: ApiClient, chat_id: str, prompt: str) -> None:
+    """Show each agent step in a status box as it streams in, then the answer below it."""
+    status = st.status("Thinking…", expanded=True)
+    searches = 0
+    for event in client.stream_message(chat_id, prompt):
+        match event["type"]:
+            case "tool_call":
+                searches += 1
+                status.update(label="Searching photos…")
+                status.write(f"🔍 Searching photos: *{event['args'].get('query', '')}*")
+            case "tool_result":
+                status.write(f"→ {event['found']} photos found")
+            case "final_answer":
+                label = f"Searched photos ({searches})" if searches else "Answered"
+                status.update(label=label, state="complete", expanded=False)
+                _render_content(client, Message.model_validate(event["message"]))
+            case "error":
+                status.update(label="Something went wrong", state="error")
+                st.error(event["detail"])
 
 
 def render_chat(client: ApiClient) -> None:
@@ -42,6 +67,7 @@ def render_chat(client: ApiClient) -> None:
     if prompt:
         with history:
             _render_message(client, Message(role="user", content=prompt))
-            with st.spinner("Thinking…"):
-                client.send_message(chat_id, prompt)
-        st.rerun()
+            with st.chat_message("assistant"):
+                _stream_reply(client, chat_id, prompt)
+        # No st.rerun(), so the status box stays on screen. The next rerun reloads the chat from
+        # the API, which keeps only the answers, so the box goes then.
