@@ -1,4 +1,6 @@
+import json
 import os
+from typing import Any, Literal
 
 import dotenv
 import httpx
@@ -60,3 +62,115 @@ def list_tasks() -> str:
 
 
 task_tools = [create_task, complete_task, list_tasks]
+
+
+# Mirrors RecordType in api/src/site_api/db/models.py. A Literal puts the allowed values in the
+# tool schema, so the model picks from the list instead of guessing.
+RecordType = Literal[
+    "progress", "delay", "safety", "people_hours", "equipment", "materials", "note"
+]
+
+
+def describe_record(record: dict) -> str:
+    text = (
+        f"Record {record['id']} ({record['date']}, {record['type']}): "
+        f"{record['short_description']}"
+    )
+    if record["description"]:
+        text += f"\n  Details: {record['description']}"
+    if record["meta_data"]:
+        text += f"\n  Data: {json.dumps(record['meta_data'])}"
+    return text
+
+
+@tool(parse_docstring=True)
+def create_record(
+    type: RecordType,
+    short_description: str,
+    description: str | None = None,
+    date: str | None = None,
+    meta_data: dict[str, Any] | None = None,
+) -> str:
+    """Log something that happened on site. Returns the new record, including its ID.
+
+    Args:
+        type: What kind of entry it is: "progress" (work done), "delay" (work held up),
+            "safety" (an incident, near miss or observation), "people_hours" (who worked and
+            for how long), "equipment" (plant and machinery), "materials" (deliveries or
+            usage) or "note" (anything else).
+        short_description: A one-line summary under 200 characters, e.g. "Poured level 2 slab".
+        description: Fuller details, if the user gave any.
+        date: The day it happened, as YYYY-MM-DD. Leave it out if it happened today.
+        meta_data: Structured details as a JSON object with whatever keys fit, e.g.
+            {"quantity": 42.5, "unit": "m3"} for progress, {"trade": "groundworks",
+            "people": 6, "hours": 48} for people_hours, or {"hours_lost": 3, "cause": "rain"}
+            for a delay. Only include values the user actually stated.
+    """
+    fields = {
+        "type": type,
+        "short_description": short_description,
+        "description": description,
+        "date": date,
+        "meta_data": meta_data,
+    }
+    # Leave out what wasn't given so the API's defaults apply (date: today, meta_data: {}).
+    r = api.post("/records", json={k: v for k, v in fields.items() if v is not None})
+    if r.status_code == 422:
+        return f"Couldn't create the record: {r.json()['detail']}"
+    r.raise_for_status()
+    return "Created " + describe_record(r.json())
+
+
+@tool(parse_docstring=True)
+def list_records() -> str:
+    """List every site record, newest first."""
+    r = api.get("/records")
+    r.raise_for_status()
+    records = r.json()
+    if not records:
+        return "No records found."
+    return "\n".join(describe_record(record) for record in records)
+
+
+@tool(parse_docstring=True)
+def update_record(
+    record_id: str,
+    type: RecordType | None = None,
+    short_description: str | None = None,
+    description: str | None = None,
+    date: str | None = None,
+    meta_data: dict[str, Any] | None = None,
+) -> str:
+    """Correct a site record. Only the fields you pass are changed.
+
+    Args:
+        record_id: The record's ID, as returned by create_record or list_records.
+        type: The new type, from the same list as create_record.
+        short_description: The new one-line summary.
+        description: The new details. Pass an empty string to remove them.
+        date: The new day it happened, as YYYY-MM-DD.
+        meta_data: The new structured details. This replaces the old ones entirely, so
+            include any existing keys you want to keep.
+    """
+    fields = {
+        "type": type,
+        "short_description": short_description,
+        "description": description,
+        "date": date,
+        "meta_data": meta_data,
+    }
+    changes = {k: v for k, v in fields.items() if v is not None}
+    if changes.get("description") == "":
+        changes["description"] = None  # the API clears the description when sent null
+    if not changes:
+        return "Nothing to change: pass at least one field to update."
+    r = api.patch(f"/records/{record_id}", json=changes)
+    if r.status_code == 404:
+        return f"There's no record with ID {record_id}."
+    if r.status_code == 422:
+        return f"Couldn't update the record: {r.json()['detail']}"
+    r.raise_for_status()
+    return "Updated " + describe_record(r.json())
+
+
+record_tools = [create_record, list_records, update_record]
