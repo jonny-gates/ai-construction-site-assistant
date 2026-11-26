@@ -48,5 +48,15 @@ def complete_task(task_id: str) -> str:
     r.raise_for_status()
     return "Completed " + describe(r.json())
 
+@tool(parse_docstring=True)
+def list_tasks() -> str:
+    """List all tasks."""
+    r = api.get("/tasks")
+    r.raise_for_status()
+    tasks = r.json()
+    if not tasks:
+        return "No tasks found."
+    return "\n".join(describe(task) for task in tasks)
 
-tools = [create_task, complete_task]
+
+tools = [create_task, complete_task, list_tasks]
