@@ -59,4 +59,4 @@ def list_tasks() -> str:
     return "\n".join(describe(task) for task in tasks)
 
 
-tools = [create_task, complete_task, list_tasks]
+task_tools = [create_task, complete_task, list_tasks]
