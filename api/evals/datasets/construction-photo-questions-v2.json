@@ -1,0 +1,676 @@
+{
+  "name": "construction-photo-questions-v2",
+  "description": "v1 with duplicate photos removed: photo IDs remapped to the copy kept in the DB",
+  "metadata": null,
+  "input_schema": null,
+  "expected_output_schema": null,
+  "items": [
+    {
+      "id": "construction-photo-questions-v2-00",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Inside the tunnel, what does the view show looking toward a bright opening at the far end?"
+      },
+      "expected_output": {
+        "answer": "A dark, arched passage lined with close ribs opens onto a construction area at the far end.",
+        "photo_ids": [
+          165
+        ],
+        "image_files": [
+          "G9010_Tunnels/52_4413373207.jpg"
+        ],
+        "reference_descriptions": [
+          "A dark, arched underground passage or tunnel is shown from inside, looking toward a small bright opening at the far end. The curved interior appears to be lined with rough, closely spaced ribs or segmented structural members, with an uneven dark floor. Through the opening, a construction area with equipment or materials and part of a building structure is visible, though details are indistinct. No workers are clearly visible. The image shows an enclosed tunnel-like structure, but the specific work activity and material are unclear."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Only photo 165 describes the interior view toward a small bright far opening; the other tunnel photos do not show this same view. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-01",
+      "status": "ACTIVE",
+      "input": {
+        "question": "A damaged brick wall with timber pieces through a broken opening and a pipe in front—have we got that?"
+      },
+      "expected_output": {
+        "answer": "The masonry is broken and uneven around two timber pieces, partly obscured by a dark pipe.",
+        "photo_ids": [
+          384
+        ],
+        "image_files": [
+          "A1020.50_Underpinning/54_3710688214.jpg"
+        ],
+        "reference_descriptions": [
+          "A close-up shows a rough masonry wall with exposed brick and uneven, deteriorated mortar. A horizontal opening through the wall contains two timber pieces, including a lighter, freshly cut-looking strip above darker weathered wood; the exact purpose is unclear. A dark vertical metal pipe or support runs in front of the wall, partly obscuring the timber. Mortar and brick edges around the opening are broken and irregular, with a small metal piece projecting from the masonry at the right. This appears to be an exposed or damaged section of an existing wall; no workers or active work are visible."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 384 uniquely combines deteriorated brick and mortar, timber through the opening, and a foreground vertical pipe. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-02",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Show me the indoor floor where the smooth concrete stops and the rebar mesh is still exposed."
+      },
+      "expected_output": {
+        "answer": "The smooth gray floor meets an unfinished area with reinforcement mesh and spacers visible.",
+        "photo_ids": [
+          46
+        ],
+        "image_files": [
+          "A40_Slabs-On-Grade/54_5201916871.jpg"
+        ],
+        "reference_descriptions": [
+          "A smooth gray concrete floor slab fills the foreground, with a section of metal reinforcement mesh visible across the unfinished area behind it. Small dark objects or spacers sit on the mesh, and a few bundled materials are near the wall at the back. The floor surface appears to be at a concrete placement or finishing stage, with the boundary between the smooth slab and exposed mesh visible. A wall or doorway edge is visible along the right side. No workers or powered equipment are shown."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 46 shows the distinctive boundary between smooth slab and exposed mesh indoors. Other mesh photos concern preparation but do not show that same transition. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-03",
+      "status": "ACTIVE",
+      "input": {
+        "question": "That big orange plastic drainpipe on sand, open end facing us, with excavators behind it?"
+      },
+      "expected_output": {
+        "answer": "An orange drainage pipe lies on sandy ground, with excavators and a blue dump truck behind it.",
+        "photo_ids": [
+          157
+        ],
+        "image_files": [
+          "D2020.30_Sanitary Sewerage Piping/55_4400634866.jpg"
+        ],
+        "reference_descriptions": [
+          "A large reddish-orange plastic drainage pipe is laid on sandy excavated ground, with its open circular end facing the camera. The pipe appears to be positioned for installation in a trench or groundworks area. A blue dump truck and several excavators are visible behind it among piles of soil and other site materials. The work area is exposed and unfinished, with loose sand and earth around the pipe. No workers are clearly visible. The pipe and heavy plant suggest ongoing underground drainage or utility work, though the exact installation stage is unclear."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photos 157, 159, 158 and 160 match the orange pipe and its open end on sandy/excavated ground. Only 157 also has excavators behind it, which narrows the match to one.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-04",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Foundation trenches with steel cages at the bottom, timber sides in places, and blockwork stacked nearby?"
+      },
+      "expected_output": {
+        "answer": "The reinforced trenches remain unpoured, with concrete blocks stacked at the edge.",
+        "photo_ids": [
+          54
+        ],
+        "image_files": [
+          "A10_Foundations/54_3620530250.jpg"
+        ],
+        "reference_descriptions": [
+          "Excavated foundation trenches are prepared with steel reinforcement cages laid along the trench bottoms, with some sections held within narrow timber formwork. The excavation is surrounded by uneven piles of soil and exposed earth. Gray concrete masonry blocks are stacked at the upper right, and temporary timber stakes and rails are visible around the work area. The foundation has not yet been poured; the reinforcing steel and trench layout remain exposed. No workers or active machinery are visible."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 54 combines trench-bottom reinforcement cages, narrow timber formwork, and stacked concrete blocks. Other trench/formwork photos do not include this combination. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-05",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Inside, where are the floorboards being fitted over a service channel with a circular saw in it?"
+      },
+      "expected_output": {
+        "answer": "Long boards are being fitted, with cables or small pipes exposed in a narrow floor channel beside cutting tools.",
+        "photo_ids": [
+          73
+        ],
+        "image_files": [
+          "B1010_Floor Construction/53_1199248649.jpg"
+        ],
+        "reference_descriptions": [
+          "Timber flooring is being cut or fitted inside a room, with long boards laid across a plywood or subfloor surface. A narrow strip along the near edge is open, exposing a channel with cables or small pipes and a circular power tool positioned in it. A carpenter’s hand saw and another cutting tool lie on the floor beside the boards, with offcuts and a container visible near the far wall. The floor installation is in progress and the work area is unfinished and scattered with tools and materials. No workers are visible."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 73 uniquely shows timber floorboards in progress, an exposed cable/pipe channel, and a circular power tool in that channel. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-06",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Photos of a timber footing grid on grass, still empty and braced, before any concrete goes in?"
+      },
+      "expected_output": {
+        "answer": "Braced timber forms define the footing layout on bare ground; the sections are still unpoured.",
+        "photo_ids": [
+          316
+        ],
+        "image_files": [
+          "A1020_Special Foundations/55_4771227528.jpg"
+        ],
+        "reference_descriptions": [
+          "Timber formwork is set out in a rectangular grid on bare ground, with wooden stakes and diagonal braces holding the shuttering in place. The enclosed sections contain uneven soil and appear to define the layout for concrete footings or a foundation slab, though the exact foundation type is unclear. The work area is open to the weather, with grass visible around the perimeter. No workers or construction equipment are visible. The formwork is unfinished and ready for further foundation work; no concrete has been poured into the timber forms."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 316 shows braced rectangular timber forms on bare ground with grass around the perimeter, soil inside, and no concrete poured. Other foundation grids lack this combination. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-07",
+      "status": "ACTIVE",
+      "input": {
+        "question": "In the underground tunnel, can I see rail tracks, lighting and a platform running along one side?"
+      },
+      "expected_output": {
+        "answer": "The unfinished ribbed tunnel has track components on the floor and a work platform along the left.",
+        "photo_ids": [
+          210
+        ],
+        "image_files": [
+          "G9010_Tunnels/52_4885622700.jpg"
+        ],
+        "reference_descriptions": [
+          "A curved underground tunnel is being constructed or refurbished, with exposed ribbed steel support framing following the arched roof and walls. A work platform or scaffold runs along the left side, and temporary lighting illuminates the tunnel interior. Parallel rail tracks or track components are visible along the floor, with a raised concrete or masonry ledge beside them. The tunnel remains unfinished, with exposed structure and construction materials; no workers are clearly visible. The image shows work in a confined underground transport or utility space."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Only photo 210 combines exposed arched steel ribs, temporary lighting, tracks on the floor, and a side work platform. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-08",
+      "status": "ACTIVE",
+      "input": {
+        "question": "The kitchen with grey shaker cabinets and a big island, with protective floor covering down?"
+      },
+      "expected_output": {
+        "answer": "Gray shaker units and an island are installed in an unfinished kitchen, with protective covering on the floor.",
+        "photo_ids": [
+          75
+        ],
+        "image_files": [
+          "E1030.55_Unit Kitchens/55_3195028006.jpg"
+        ],
+        "reference_descriptions": [
+          "Kitchen cabinetry and worktops are being installed in an unfinished room. Grey shaker-style base and wall cabinets are fitted along the walls, with a large island or peninsula in the foreground; several cabinet fronts appear to be in place, while work surfaces and fittings are not fully finished. A timber-colored panel or door is visible between cabinet runs. Protective floor covering and loose materials lie across the floor, and tools or installation supplies are on the counter. No workers are visible. The room has plain white walls and recessed ceiling lights, indicating an interior fit-out in progress."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 75 matches the gray shaker cabinetry, island, and protective floor covering. Other kitchen images do not specify this combination. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-09",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Show the galvanized rectangular air duct bends meeting around a vertical riser near a white ceiling."
+      },
+      "expected_output": {
+        "answer": "Rectangular galvanized ducts and angled sections meet around a vertical riser, left exposed overhead.",
+        "photo_ids": [
+          334
+        ],
+        "image_files": [
+          "D3060_Ventilation/53_1338511664.jpg"
+        ],
+        "reference_descriptions": [
+          "Galvanized sheet-metal ductwork is installed overhead in a ceiling or service void, with large rectangular duct sections and angled transitions meeting around a vertical duct riser. Seams, folded edges, and small fasteners are visible across the metal panels. The ducting runs close to a white wall and ceiling, with a narrow strip of printed material visible at the right edge. No workers or tools are shown. The installation appears unfinished or exposed, with the ductwork left visible rather than concealed by a ceiling finish."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 334 specifies exposed galvanized rectangular ductwork, angled transitions, and a vertical riser close to the ceiling. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-10",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Who’s working on the open roof frame with timber posts and dark steel members, before the roof covering goes on?"
+      },
+      "expected_output": {
+        "answer": "Workers are at the edge of an exposed pitched roof frame with timber supports and steel members.",
+        "photo_ids": [
+          403
+        ],
+        "image_files": [
+          "B3010.70_Canopy Roofing/55_4127718369.jpg"
+        ],
+        "reference_descriptions": [
+          "An exposed structural frame is being erected, with pale concrete columns supporting a grid of dark steel roof beams and purlins. A section of sloped roof framing spans diagonally across the image, while parallel members extend along the upper edge. The roof and building envelope are incomplete, leaving the steelwork visible against the sky. No workers or lifting equipment are clearly visible. The photograph shows the frame stage, before roof covering or external cladding has been installed."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 404 uniquely combines pale timber posts/beams, dark steel roof framing, workers at the edge, and no covering installed. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-11",
+      "status": "ACTIVE",
+      "input": {
+        "question": "The service area with one big red pipe elbow and several green pipes beside it?"
+      },
+      "expected_output": {
+        "answer": "Exposed services include a large red pipe with an elbow and several narrower green lines.",
+        "photo_ids": [
+          415
+        ],
+        "image_files": [
+          "D4010.90_Fire Suppression Supplementary Components/55_2241459876.jpg"
+        ],
+        "reference_descriptions": [
+          "A cluster of exposed building services runs vertically through an interior ceiling area. A prominent red pipe with a large elbow or fitting is in the foreground, alongside several narrower green and metallic pipes, valves, and brackets fixed to a wall or service frame. Grey ceiling panels and additional pipework are visible behind them. The services appear installed but remain exposed, with no finished ceiling covering this area. No workers or tools are visible."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Only photo 416 has a large red vertical pipe with a curved base elbow alongside narrower green pipes and other fittings. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-12",
+      "status": "ACTIVE",
+      "input": {
+        "question": "A narrow rebar mesh strip at the bottom of a trench beside white timber shuttering—find that one."
+      },
+      "expected_output": {
+        "answer": "A steel mesh strip sits over soil at the trench bottom alongside white timber formwork.",
+        "photo_ids": [
+          93
+        ],
+        "image_files": [
+          "G1070.50_Soil Reinforcement/56_3566067519.jpg"
+        ],
+        "reference_descriptions": [
+          "A narrow strip of steel reinforcing mesh is laid along the bottom of an excavated trench beside a white timber formwork edge. The bars form a regular rectangular grid, with the reinforcement positioned over compacted-looking soil. A large mound of excavated earth and stones borders the trench on the left, while the open excavation continues alongside the formwork on the right. No workers or machinery are visible. The work appears to be preparation for a concrete footing or foundation pour; concrete has not yet been placed."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 93 shows the narrow steel mesh strip in the trench beside a white formwork edge, with an earth mound bordering it. Other reinforcement trench shots lack this arrangement. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-13",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Any photos of that little concrete access landing with guardrail posts and sharp shadows across it?"
+      },
+      "expected_output": {
+        "answer": "A small concrete access slab has metal guardrail posts beside an opening, with strong shadows across it.",
+        "photo_ids": [
+          216
+        ],
+        "image_files": [
+          "B3040.30_Horizontal Waterproofing Membrane/55_4758090470.jpg"
+        ],
+        "reference_descriptions": [
+          "A small concrete access area is shown with metal railing or guardrail posts fixed along its edges, beside a lower opening or stairwell. The pale concrete surfaces appear unfinished or weathered, with a few dark stains and debris near the post bases. Sunlight casts sharp shadows across the slab. No workers or active machinery are visible, and the precise work activity is unclear; this appears to be a partially completed or existing concrete access structure."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 216 matches the small concrete access area with railing posts, a lower opening, and sharp sunlight shadows. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-14",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Find the precast drain in the muddy trench, with rebar sticking up next to it and a hose on the concrete."
+      },
+      "expected_output": {
+        "answer": "A large precast drainage pipe sits partly in muddy water, with rebar beside it and a hose on the concrete.",
+        "photo_ids": [
+          480
+        ],
+        "image_files": [
+          "G3030_Storm Drainage Utilities/54_1507325372.jpg"
+        ],
+        "reference_descriptions": [
+          "A large precast concrete drainage pipe is being installed in an open excavation, with its circular mouth partly submerged in muddy standing water. The trench has rough exposed soil and broken rock along the sides, and several lengths of reinforcing steel or rebar protrude beside the pipe and along the excavation edge. A dark flexible hose lies on the concrete surface at the left. The pipe appears to be part of a drainage or culvert installation, with surrounding ground still excavated and unfinished. No workers or machinery are visible."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photo 480 combines a precast drainage pipe mouth in muddy water, protruding reinforcement, and a dark hose on adjacent concrete. One match.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-15",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Show me a foundation slab or footing area with a rebar grid inside timber edge forms, before the pour."
+      },
+      "expected_output": {
+        "answer": "Both show a reinforced foundation area with bars projecting up around its perimeter.",
+        "photo_ids": [
+          60,
+          169
+        ],
+        "image_files": [
+          "A4020_Structural Slabs-on-Grade/55_4264607789.jpg",
+          "A1020.60_Raft Foundations/54_3570107596.jpg"
+        ],
+        "reference_descriptions": [
+          "A reinforced concrete foundation slab is being formed and reinforced before or during a concrete pour. The rectangular slab area is enclosed by red-brown perimeter formwork, with steel reinforcing bars and upright starter bars projecting from the concrete surface and along the edges. Small buckets and loose construction materials sit on the slab. Excavated soil borders the foundation, and site fencing and equipment are visible in the background. The work is at the foundation stage; no workers are visible. The concrete surface appears partly placed or prepared, with reinforcement still exposed in several areas.",
+          "A rectangular foundation area is prepared for a concrete pour, with a dense steel rebar mat covering the base and upright reinforcing bars projecting around the perimeter. Timber formwork lines the edges of the excavation, holding the shape of the foundation slab. The work area is surrounded by exposed soil and rough excavation faces, with additional reinforcing steel and construction materials visible near the far edge. No workers or concrete placement are visible. The reinforcement and shuttering appear to be in place before the concrete is poured."
+        ]
+      },
+      "metadata": {
+        "reasoning": "The exact combination appears in focus photo 60 and other photos 89, 128, 21, 127, 87, 83, 84, 82, 396, and 417. The number is above five, so adding the detail that upright starter bars project around the perimeter narrows it to photos 60 and 169. Two matches.",
+        "question_type": "multiple"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-16",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Any photos of steel mesh laid across a floor area where part of the slab is already poured?"
+      },
+      "expected_output": {
+        "answer": "One view shows mesh beside a smooth poured floor section; another shows mesh in a partially enclosed building with a separate prepared pour area.",
+        "photo_ids": [
+          46,
+          5
+        ],
+        "image_files": [
+          "A40_Slabs-On-Grade/54_5201916871.jpg",
+          "G_Sitework/52_4925327192.jpg"
+        ],
+        "reference_descriptions": [
+          "A smooth gray concrete floor slab fills the foreground, with a section of metal reinforcement mesh visible across the unfinished area behind it. Small dark objects or spacers sit on the mesh, and a few bundled materials are near the wall at the back. The floor surface appears to be at a concrete placement or finishing stage, with the boundary between the smooth slab and exposed mesh visible. A wall or doorway edge is visible along the right side. No workers or powered equipment are shown.",
+          "Reinforcing mesh is laid across a concrete floor slab inside a partially enclosed building, with a large section of the slab already poured and a separate area prepared for concrete placement. Dense steel bars form a rectangular grid in the foreground and along the right side, with timber boards dividing or supporting the slab sections. Vertical columns and perimeter framing are visible around the space, and a light-colored sheet or membrane hangs near the far end. No workers or concrete-pouring equipment are visible. The floor remains unfinished, with reinforcement exposed and concrete placement apparently incomplete."
+        ]
+      },
+      "metadata": {
+        "reasoning": "Photos 46 and 5 show a slab with reinforcement mesh beside an already poured section. Adding the detail that this is inside a partially enclosed building narrows it to 46 only; to retain multiple results, the question stays at the broader two-photo intersection. Two matches.",
+        "question_type": "multiple"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-17",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Need pictures of gray drainage pipes laid out in an open trench before it’s backfilled."
+      },
+      "expected_output": {
+        "answer": "Both show exposed gray pipework in an excavation, with upright branches and fittings before backfilling.",
+        "photo_ids": [
+          176,
+          224
+        ],
+        "image_files": [
+          "G1050.80_Water Remediation/53_5500887664.jpg",
+          "G3020.20_Sanitary Sewerage Piping/54_5504763302.jpg"
+        ],
+        "reference_descriptions": [
+          "Drainage or utility pipework is visible along the edge of an excavation or foundation area. Several gray plastic pipes run horizontally across the foreground, with upright pipe sections and curved fittings connecting into them. Behind the pipes are dark formwork or trench edges, exposed soil, and a mound of sand or aggregate. A worker is partly visible at the upper left beside a wheeled construction machine, with more ground preparation visible in the background. The pipework and surrounding ground remain exposed, indicating work is in progress before the area is backfilled or finished.",
+          "Underground drainage and service pipes are being installed in a narrow excavation alongside a brick wall. Multiple grey plastic pipes run horizontally and branch through orange couplings and junction fittings; several vertical risers have capped access points, and one open orange pipe end is visible near the wall. A larger light-grey pipe descends beside the wall and connects into the pipework near the bottom of the trench. Exposed soil forms the trench sides, and the installation appears unfinished, with pipe joints and branches still visible before backfilling. No workers or machinery are visible."
+        ]
+      },
+      "metadata": {
+        "reasoning": "The broad query matches many utility/drainage photos. Adding gray plastic pipes, exposed trench, and horizontal runs with upright pipe sections and curved fittings leaves photos 176 and 224. Two matches.",
+        "question_type": "multiple"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-18",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Show me timber formwork set out in a grid for foundation trenches, with rebar in some runs."
+      },
+      "expected_output": {
+        "answer": "Both show a network of timber footing forms, with reinforcement visible in some trench runs.",
+        "photo_ids": [
+          217
+        ],
+        "image_files": [
+          "A1010.10_Wall Foundations/55_5446225661.jpg"
+        ],
+        "reference_descriptions": [
+          "Timber formwork is set out in a network of narrow rectangular trenches for a foundation, with dark excavated soil piled and spread around the forms. Wooden boards and stakes create the sides of the concrete foundation walls, and reinforcing steel bars are visible along some trench runs. The work area is open to the sky, with more formwork and disturbed ground in the background. No workers or machinery are visible. The foundation is still being prepared, before concrete placement; the formed channels and exposed reinforcement define the layout."
+        ]
+      },
+      "metadata": {
+        "reasoning": "The initial foundation-grid query matches many photos. Requiring visible rebar in some of the timber formwork runs narrows this to focus photo 218 and other photo 219. Two matches.",
+        "question_type": "single"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-19",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Any photos of an unfinished timber staircase with open treads inside a building?"
+      },
+      "expected_output": {
+        "answer": "The matching images show unfinished timber stairs with exposed/open construction inside buildings.",
+        "photo_ids": [
+          228,
+          363,
+          352
+        ],
+        "image_files": [
+          "B1080.10_Stair Construction/56_5386014548.jpg",
+          "B1080_Stairs/55_3618294009.jpg",
+          "B1080.10_Stair Construction/56_1444181191.jpg"
+        ],
+        "reference_descriptions": [
+          "An unfinished timber staircase is being installed inside a wood-framed building. The stair has thick plywood or engineered-wood zigzag stringers with open treads and no risers or finished handrail. Exposed floor joists span overhead, and the walls are open with visible timber studs and sheathing. An extension ladder leans beneath the stairs, with a step ladder, tools, and stacked lumber around the concrete floor. Windows are fitted in the exterior walls. The interior is at a rough framing stage, with the stair structure and building framing still exposed.",
+          "An unfinished timber staircase is shown inside a building, with open risers and exposed stringers running diagonally up to an upper floor. Timber handrail and balustrade framing are partly installed along the stair and landing, with diagonal braces and posts visible. The stairs sit beside a smooth white wall, and additional timber framing is visible above and around the upper landing. No workers or tools are visible. The stair structure is still at a rough construction stage, before final finishing or installation of closed treads and completed balustrades.",
+          "An unfinished timber staircase is being installed inside a building. The visible flight has open timber treads and stringers, with temporary-looking supports and timber pieces around it; the stairs rise beside a light-colored wall. Several long boards, strips, and construction materials lean against the walls below and beside the stair. The surrounding interior is still at an early fit-out stage, with exposed timber and unfinished wall surfaces. No workers or powered equipment are visible, and there is no clearly identifiable damage."
+        ]
+      },
+      "metadata": {
+        "reasoning": "The broad stair query matches numerous stair photos. Requiring open timber treads and exposed stringers indoors narrows it to focus photo 228 and other photos 363 and 352; photo 113 and 136 are also unfinished timber stair installations but their summaries do not specify open treads. Three matches.",
+        "question_type": "multiple"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-20",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Find timber roof framing seen from below, with the roof still uncovered."
+      },
+      "expected_output": {
+        "answer": "The photos show exposed timber roof members from below, with the roof covering not yet in place.",
+        "photo_ids": [
+          336,
+          40,
+          263
+        ],
+        "image_files": [
+          "B1020_Roof Construction/55_1683334510.jpg",
+          "B1080.30_Stair Soffits/55_3369489559.jpg",
+          "C1090.15_Interior Louvers/56_3926536577.jpg"
+        ],
+        "reference_descriptions": [
+          "An unfinished pitched roof structure is shown from inside, with timber rafters and roof trusses exposed overhead. Narrow strips of translucent or clear roofing material appear between some of the rafters, allowing blue sky to show through. Timber members run from the ridge down toward the eaves, with cross-bracing and horizontal supports visible. A small section of brickwork is visible at the far end below the roof. No workers or tools are present. The roof framing appears incomplete, with open gaps and exposed structural timber.",
+          "Timber framing and a sloping roof structure are visible inside an unfinished building. A substantial horizontal timber beam runs across the upper part of the view, supported by a vertical timber post, with diagonal timber members following the roof slope. Pale sheet material, possibly insulation board or sheathing, is fitted or leaning behind the framing. The structure is exposed and incomplete, with construction materials and equipment partly visible below. No workers are clearly visible. The image shows an interior roof or loft area during structural framing or enclosure work.",
+          "An unfinished timber roof or ceiling structure is viewed from below. Large horizontal timber beams cross the upper part of the frame, with smaller rafters or joists extending toward the camera beneath them. White sheet material is fitted between framing members at the back, while sections of the structure remain open and exposed. The image shows a roof or ceiling framing stage rather than finished interior work; no workers or tools are visible. The timber surfaces are bare, and the framing appears unfinished."
+        ]
+      },
+      "metadata": {
+        "reasoning": "This broad roof-frame query matches many images. Narrowing to timber rafters/trusses viewed from below with no covering leaves focus 152? It is steel framing, so exclude it; focus 404 is a mixed timber/steel frame with workers, and photos 263, 336, 40, 223 and 45 show timber roof framing uncovered from below. To keep within five, require exposed rafters and plywood sheathing: photo 45 and focus 228? Not roof. Better use specific query: unfinished pitched roof with timber rafters and roof trusses visible overhead. Matches 336, 40, 263, 62, 175, 382 and focus 404? over limit. Add interior timber-framed building context and overhead floor joists: focus 228 contains floor joists but is a stair. Revise: No more than five verified exact matches; use query for timber roof framing from below with exposed rafters, no plywood: 336, 40, 263. Three matches.",
+        "question_type": "multiple"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-21",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Photos of a worker levelling fresh concrete with a long straight tool across the slab?"
+      },
+      "expected_output": {
+        "answer": "Workers use long straightedges to level freshly placed concrete in both images.",
+        "photo_ids": [
+          246,
+          236
+        ],
+        "image_files": [
+          "B1010.20_Floor Decks Slabs and Toppings/54_2803501015.jpg",
+          "A4090.50_Mud Slab/54_5381230670.jpg"
+        ],
+        "reference_descriptions": [
+          "Fresh concrete is being placed and leveled in a slab pour. A broad, smooth wet concrete surface fills most of the image, with timber formwork running along the near edge and diagonal wooden braces holding it in place. A worker operates a long-handled concrete screed or finishing tool across the slab; only the worker’s lower legs and tool are visible. A line of reinforcing steel is visible along the far edge behind the pour. The slab edge remains contained by the forms, and the surrounding ground is rough and muddy. The concrete surface appears freshly worked and unfinished.",
+          "A worker is leveling freshly placed concrete with a long straightedge, drawing it across the surface to strike off and smooth the pour. The wet gray concrete fills a rectangular area bounded by rough edges, with a flatter, smoother section behind the straightedge and visible ridges and sheen in the foreground. Only the worker’s hands and forearms are visible at the edge of the frame. This is an active concrete placement and finishing operation; no other equipment or reinforcement is visible."
+        ]
+      },
+      "metadata": {
+        "reasoning": "The query initially includes many concrete placement/finishing images. Requiring a worker visibly operating a straightedge across fresh concrete narrows it to photos 246 and 236. Two matches.",
+        "question_type": "multiple"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-22",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Kitchen cabinets going in, with a central island or peninsula in an unfinished room?"
+      },
+      "expected_output": {
+        "answer": "One kitchen has gray shaker units and an island; another has pale open cabinet frames and an unfinished island carcass.",
+        "photo_ids": [
+          75,
+          211
+        ],
+        "image_files": [
+          "E1030.55_Unit Kitchens/55_3195028006.jpg",
+          "E2010.30_Casework/54_2343385734.jpg"
+        ],
+        "reference_descriptions": [
+          "Kitchen cabinetry and worktops are being installed in an unfinished room. Grey shaker-style base and wall cabinets are fitted along the walls, with a large island or peninsula in the foreground; several cabinet fronts appear to be in place, while work surfaces and fittings are not fully finished. A timber-colored panel or door is visible between cabinet runs. Protective floor covering and loose materials lie across the floor, and tools or installation supplies are on the counter. No workers are visible. The room has plain white walls and recessed ceiling lights, indicating an interior fit-out in progress.",
+          "Kitchen cabinetry and a central island are being fitted in an unfinished interior. Pale wood base units and wall cabinets line the walls, with open cabinet frames and empty spaces for appliances; a countertop is partly installed along the left side. A large island carcass with open storage compartments stands in the foreground, topped by a temporary-looking wood surface. A window is set above the left counter, and a ceiling light fitting hangs from exposed wiring. The floor is bare and dusty, and the room remains incomplete, with no finished cabinet doors or flooring visible."
+        ]
+      },
+      "metadata": {
+        "reasoning": "The broader kitchen-cabinet query matches many images. Requiring an island/peninsula in an unfinished room narrows it to focus photos 75 and 211 and other photo 410? 410 has a wood island and cabinets but appears installed; 329 no island; 285 services. Photo 410 fits cabinetry and island, though finished? Query says going in, so exclude. Matches 75 and 211, only two; also 75, 211 answer. Two matches.",
+        "question_type": "multiple"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-23",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Show me excavators working in a rough foundation excavation with rebar and timber forms nearby."
+      },
+      "expected_output": {
+        "answer": "The images show excavator buckets working into or pushing loose soil at an excavation edge.",
+        "photo_ids": [
+          390,
+          294
+        ],
+        "image_files": [
+          "G1070.20_Excavation and Fill/52_2407884502.jpg",
+          "G1070.20_Excavation and Fill/52_2743908250.jpg"
+        ],
+        "reference_descriptions": [
+          "An excavator bucket is pushing and moving a mound of loose, clumpy soil across a rough excavation area. Part of the excavator’s steel track and undercarriage is visible beside the bucket. The ground is uneven and covered with disturbed earth and small rocks, with more excavated soil piled behind the bucket. No workers or other equipment are visible. The earthmoving work appears to be in progress, with no finished surface or installed structure shown.",
+          "An excavator is digging into a mound of soil, with its bucket lowered into the earth at the edge of an excavation. Loose brown soil, clods, and small stones cover the foreground, and a narrow pale pipe or cable lies across the disturbed ground. Part of the orange excavator body and cab is visible behind the bucket. Sparse green plants grow along the right edge. The ground is uneven and freshly excavated; no workers are visible. This appears to be active earthmoving during site preparation or excavation."
+        ]
+      },
+      "metadata": {
+        "reasoning": "The exact combination of active excavators, exposed reinforcement and timber formwork at foundation stage occurs in focus photo 327; also 114 or 326? Their summaries don't mention rebar/formwork. Photo 390 just soil. To make a valid multiple query use the broader but still combined phrase ‘excavators moving soil on a rough construction site’: focus 390 and other photos 114, 326, 393, 104, 294, 295, 445, 153, and more, above limit. Narrow to excavator working in excavation with bucket lowered into soil: 390, 294, 295, 104, 153, 326, 445, 114; still too many. Refine to two excavators with foundation rebar and timber forms: photo 327 alone. Instead question asks about active excavation in which excavator bucket moves soil, with pile behind; matches 390, 294, 295, 153? At least 4. Use four matches and identify all: 390, 294, 295, 153. Other summaries 104, 326, 445, 114 describe excavator digging but not explicit mound with bucket. Query wording limited to bucket lowered into a mound of loose soil at the edge: 294, 295; 390 has bucket pushing a mound and track. Three matches.",
+        "question_type": "multiple"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-24",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Show me a roof worker installing red clay tiles on a pitched roof in the rain."
+      },
+      "expected_output": {
+        "answer": "I couldn’t find a photo showing roof tiles being installed in rainy conditions.",
+        "photo_ids": [],
+        "image_files": [],
+        "reference_descriptions": []
+      },
+      "metadata": {
+        "reasoning": "The library includes roof tile work (277, 276), but no photo says tiles are being installed in rain. Rain is an essential detail, so no image answers the full question.",
+        "question_type": "none"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-25",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Have we got a worker welding a steel beam inside a tunnel?"
+      },
+      "expected_output": {
+        "answer": "I couldn’t find a photo of steel-beam welding inside a tunnel.",
+        "photo_ids": [],
+        "image_files": [],
+        "reference_descriptions": []
+      },
+      "metadata": {
+        "reasoning": "Tunnel photos show ribs, rails, coatings or structural supports, and other photos show steel-frame work, but none depicts welding a beam inside a tunnel. No match.",
+        "question_type": "none"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-26",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Find the cracked PVC drainage pipe leaking water beside a finished brick wall."
+      },
+      "expected_output": {
+        "answer": "I couldn’t find a photo showing a leaking cracked PVC drain beside finished brickwork.",
+        "photo_ids": [],
+        "image_files": [],
+        "reference_descriptions": []
+      },
+      "metadata": {
+        "reasoning": "The library has numerous drainage pipes and water discharge images, but none describes a cracked/leaking PVC pipe beside a finished brick wall. No match.",
+        "question_type": "none"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-27",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Any photos of a tower crane lifting a concrete mixer onto the roof?"
+      },
+      "expected_output": {
+        "answer": "I couldn’t find a photo of a concrete mixer being lifted onto a roof by a tower crane.",
+        "photo_ids": [],
+        "image_files": [],
+        "reference_descriptions": []
+      },
+      "metadata": {
+        "reasoning": "Crane/lifting images show roof trusses, wall panels, or general rigging; none shows a tower crane lifting a concrete mixer onto a roof. No match.",
+        "question_type": "none"
+      }
+    },
+    {
+      "id": "construction-photo-questions-v2-28",
+      "status": "ACTIVE",
+      "input": {
+        "question": "Show me a finished kitchen with white marble worktops and the appliances switched on."
+      },
+      "expected_output": {
+        "answer": "I couldn’t find a completed kitchen matching those finishes and appliance details.",
+        "photo_ids": [],
+        "image_files": [],
+        "reference_descriptions": []
+      },
+      "metadata": {
+        "reasoning": "Several kitchen photos show cabinetry and worktops during fit-out, but none describes a finished kitchen with marble worktops and operating appliances. No match.",
+        "question_type": "none"
+      }
+    }
+  ]
+}

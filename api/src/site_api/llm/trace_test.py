@@ -47,7 +47,7 @@ def main() -> int:
         print("LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY are not set.", file=sys.stderr)
         return 1
     if not langfuse.auth_check():
-        print(f"Langfuse auth failed against {settings.langfuse_host}.", file=sys.stderr)
+        print(f"Langfuse auth failed against {settings.langfuse_base_url}.", file=sys.stderr)
         return 1
     missing = [
         name
@@ -68,7 +68,7 @@ def main() -> int:
 
     print(f"Claude ({settings.model_fast}): {reply.strip()}")
     print(f"OpenAI ({settings.model_embedding}): {dim}-d embedding")
-    print(f"Check the traces at {settings.langfuse_host.replace('langfuse-web', 'localhost')}")
+    print(f"Check the traces at {settings.langfuse_base_url}")
     return 0
 
 

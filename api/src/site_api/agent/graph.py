@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from site_api import rag
 from site_api.config import get_settings
+from site_api.llm import tracing
 
 settings = get_settings()
 
@@ -128,6 +129,13 @@ def thread(chat_id: Any) -> RunnableConfig:
     return {"configurable": {"thread_id": str(chat_id)}}
 
 
+def run_config(chat_id: Any, turn: tracing.ChatTurn) -> RunnableConfig:
+    """thread() plus the turn's tracing callbacks, for the runs that call the model."""
+    config = thread(chat_id)
+    config["callbacks"] = turn.callbacks
+    return config
+
+
 def to_dict(message: Any, photo_ids: dict[str, list[int]]) -> dict:
     ids = photo_ids.get(message.id, [])
     photos = rag.get_photos(ids)
@@ -140,8 +148,13 @@ def to_dict(message: Any, photo_ids: dict[str, list[int]]) -> dict:
 
 async def send_message(graph: CompiledStateGraph, chat_id: Any, content: str) -> dict:
     """Run one turn. The checkpointer loads the chat's earlier messages and saves the new ones."""
-    state = await graph.ainvoke({"messages": [HumanMessage(content)]}, thread(chat_id))
-    return to_dict(state["messages"][-1], state["photo_ids"])
+    with tracing.chat_turn(settings, chat_id, content) as turn:
+        state = await graph.ainvoke(
+            {"messages": [HumanMessage(content)]}, run_config(chat_id, turn)
+        )
+        reply = to_dict(state["messages"][-1], state["photo_ids"])
+        turn.set_output(reply["content"])
+    return reply
 
 
 def to_events(node: str, changes: dict[str, Any]) -> Iterator[dict[str, Any]]:
@@ -166,12 +179,15 @@ async def stream_message(
 
     stream_mode="updates" gives {node_name: what_that_node_returned} after every step.
     """
-    async for update in graph.astream(
-        {"messages": [HumanMessage(content)]}, thread(chat_id), stream_mode="updates"
-    ):
-        for node, changes in update.items():
-            for event in to_events(node, changes):
-                yield event
+    with tracing.chat_turn(settings, chat_id, content) as turn:
+        async for update in graph.astream(
+            {"messages": [HumanMessage(content)]}, run_config(chat_id, turn), stream_mode="updates"
+        ):
+            for node, changes in update.items():
+                for event in to_events(node, changes):
+                    if event["type"] == "final_answer":
+                        turn.set_output(event["message"]["content"])
+                    yield event
 
 
 async def get_messages(graph: CompiledStateGraph, chat_id: Any) -> list[dict]:

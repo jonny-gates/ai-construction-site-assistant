@@ -13,6 +13,7 @@ def test_defaults_match_spec(monkeypatch) -> None:  # type: ignore[no-untyped-de
     assert s.model_embedding == "text-embedding-3-small"
     assert s.embedding_dim == 1536
     assert s.app_timezone == "Europe/London"
+    assert s.langfuse_base_url == "https://cloud.langfuse.com"
     assert not s.langfuse_configured
 
 

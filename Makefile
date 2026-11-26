@@ -1,44 +1,34 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
-COMPOSE_ALL := docker compose --profile langfuse
 RUN := uv run --all-packages
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup up up-lite down logs ps build migrate migration seed fmt fmt-check lint typecheck test check eval prompts-push trace-test psql nuke
+.PHONY: help setup up down logs ps build migrate migration seed fmt fmt-check lint typecheck test check eval datasets-push prompts-push trace-test psql nuke
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-setup: ## Create .env (with generated Langfuse secrets) and sync Python deps
+setup: ## Create .env from .env.example and sync Python deps
 	@if [ ! -f .env ]; then \
 		cp .env.example .env; \
-		perl -pi -e 's/pk-lf-local-CHANGEME/pk-lf-local-'"$$(openssl rand -hex 16)"'/; \
-		            s/sk-lf-local-CHANGEME/sk-lf-local-'"$$(openssl rand -hex 16)"'/; \
-		            s/CHANGEME_PASSWORD/'"$$(openssl rand -hex 12)"'/; \
-		            s/CHANGEME_NEXTAUTH/'"$$(openssl rand -hex 32)"'/; \
-		            s/CHANGEME_SALT/'"$$(openssl rand -hex 32)"'/; \
-		            s/CHANGEME_ENCRYPTION/'"$$(openssl rand -hex 32)"'/' .env; \
-		echo "Created .env with generated Langfuse secrets. Add ANTHROPIC_API_KEY and OPENAI_API_KEY."; \
+		echo "Created .env. Add your model provider keys and Langfuse Cloud keys."; \
 	else \
 		echo ".env already exists, leaving it alone."; \
 	fi
 	uv sync --all-packages
 
-up: ## Start everything, Langfuse included
-	$(COMPOSE_ALL) up -d --build --wait
-
-up-lite: ## Start the app only (db, migrate, api, ui)
+up: ## Start everything (db, migrate, api, ui)
 	$(COMPOSE) up -d --build --wait
 
 down: ## Stop everything
-	$(COMPOSE_ALL) down
+	$(COMPOSE) down
 
 logs: ## Tail logs: make logs s=api
-	$(COMPOSE_ALL) logs -f $(s)
+	$(COMPOSE) logs -f $(s)
 
 ps: ## Show service status
-	$(COMPOSE_ALL) ps
+	$(COMPOSE) ps
 
 build: ## Rebuild the api and ui images
 	$(COMPOSE) build api ui
@@ -75,6 +65,9 @@ check: fmt-check lint typecheck test ## fmt check, lint, typecheck and test
 eval: ## Run eval datasets as a Langfuse experiment (M5)
 	@echo "make eval arrives in M5"
 
+datasets-push: ## Upload api/evals/datasets/*.json to Langfuse (safe to repeat)
+	$(RUN) python scripts/langfuse_datasets.py import
+
 prompts-push: ## Sync agent/prompts/ to Langfuse prompt management (M5)
 	@echo "make prompts-push arrives in M5"
 
@@ -85,5 +78,5 @@ psql: ## psql shell in db
 	$(COMPOSE) exec db psql -U $${POSTGRES_USER:-app} -d $${POSTGRES_DB:-site_assistant}
 
 nuke: ## down -v after confirmation; deletes all data
-	@read -p "This deletes all volumes (database, media, Langfuse). Continue? [y/N] " a && [ "$$a" = "y" ]
-	$(COMPOSE_ALL) down -v
+	@read -p "This deletes all volumes (database, media). Continue? [y/N] " a && [ "$$a" = "y" ]
+	$(COMPOSE) down -v

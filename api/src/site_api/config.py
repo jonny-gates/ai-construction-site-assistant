@@ -28,7 +28,8 @@ class Settings(BaseSettings):
 
     app_timezone: str = "Europe/London"
 
-    langfuse_host: str = "http://localhost:3000"
+    # Langfuse Cloud. EU is the default; set LANGFUSE_BASE_URL for another region.
+    langfuse_base_url: str = "https://cloud.langfuse.com"
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
 

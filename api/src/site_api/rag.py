@@ -9,6 +9,7 @@ from functools import cache
 
 import cohere
 import psycopg
+from langfuse import get_client
 
 from site_api.config import get_settings
 from site_api.llm import registry
@@ -33,7 +34,13 @@ def db() -> psycopg.Connection:
 
 def embed(text: str) -> list[float]:
     """Turn text into a vector with the same model the photos were embedded with."""
-    response = openai_client.embeddings.create(model=settings.model_embedding, input=text)
+    # Recorded by hand rather than with the langfuse.openai client: importing that client patches
+    # the OpenAI SDK for the whole process, which would record the chat model's calls twice.
+    with get_client().start_as_current_observation(
+        as_type="embedding", name="embed-search-query", model=settings.model_embedding, input=text
+    ) as observation:
+        response = openai_client.embeddings.create(model=settings.model_embedding, input=text)
+        observation.update(usage_details={"input": response.usage.prompt_tokens})
     return response.data[0].embedding
 
 
@@ -97,21 +104,34 @@ def rerank(query: str, candidates: list[tuple[int, float]]) -> list[dict]:
     ids = [pid for pid, _ in candidates]
     photos = get_photos(ids)
 
-    response = co.rerank(
-        model=RERANK_MODEL,
-        query=query,
-        documents=[photos[pid]["description"] for pid in ids],
-        top_n=RERANK_TOP_N,
-    )
-    return [
-        {**photos[ids[r.index]], "relevance": round(r.relevance_score, 3)} for r in response.results
-    ]
+    with get_client().start_as_current_observation(
+        name="rerank-photos",
+        input={"query": query, "candidate_photo_ids": ids},
+        metadata={"model": RERANK_MODEL, "top_n": RERANK_TOP_N},
+    ) as observation:
+        response = co.rerank(
+            model=RERANK_MODEL,
+            query=query,
+            documents=[photos[pid]["description"] for pid in ids],
+            top_n=RERANK_TOP_N,
+        )
+        ranked = [
+            {**photos[ids[r.index]], "relevance": round(r.relevance_score, 3)}
+            for r in response.results
+        ]
+        observation.update(output=[{"id": p["id"], "relevance": p["relevance"]} for p in ranked])
+    return ranked
 
 
 def search_photos(query: str) -> list[dict]:
     """The tool: up to RERANK_TOP_N photos matching the query, best first.
     Each is {"id", "image_file", "description", "relevance"}. Empty if nothing is relevant."""
-    candidates = rrf(vector_search(query), keyword_search(query))
-    return [
-        photo for photo in rerank(query, candidates) if photo["relevance"] >= NO_MATCH_THRESHOLD
-    ]
+    with get_client().start_as_current_observation(
+        as_type="retriever", name="search-photo-library", input=query
+    ) as observation:
+        candidates = rrf(vector_search(query), keyword_search(query))
+        photos = [
+            photo for photo in rerank(query, candidates) if photo["relevance"] >= NO_MATCH_THRESHOLD
+        ]
+        observation.update(output=photos)
+    return photos

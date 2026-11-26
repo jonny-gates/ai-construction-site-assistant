@@ -22,10 +22,11 @@ log = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    # Langfuse first, so everything that runs after this point is traced.
+    langfuse = init_langfuse(settings)
     engine = make_engine(settings.database_url)
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
-    langfuse = init_langfuse(settings)
 
     # The checkpointer owns its own tables; setup() is idempotent. It stores every chat's
     # messages, so the graph is compiled with it once here and shared by all requests.
