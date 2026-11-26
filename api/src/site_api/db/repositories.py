@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -9,7 +10,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from site_api.db.models import Chat, Task
+from site_api.db.models import Chat, Record, RecordType, Task
 
 
 @dataclass(frozen=True)
@@ -74,3 +75,47 @@ class TaskRepository:
             setattr(task, field, value)
         await self._session.flush()
         return task
+
+
+class RecordRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def list_all(self) -> Sequence[Record]:
+        """Newest first: by the day it happened, then by when it was logged."""
+        stmt = select(Record).order_by(Record.date.desc(), Record.created_at.desc())
+        return (await self._session.execute(stmt)).scalars().all()
+
+    async def create(
+        self,
+        *,
+        date: dt.date,
+        type: RecordType,
+        short_description: str,
+        description: str | None = None,
+        meta_data: Mapping[str, Any] | None = None,
+    ) -> Record:
+        record = Record(
+            date=date,
+            type=type,
+            short_description=short_description,
+            description=description,
+            meta_data=dict(meta_data or {}),
+        )
+        self._session.add(record)
+        await self._session.flush()
+        await self._session.refresh(record)
+        return record
+
+    async def update(self, record_id: uuid.UUID, changes: Mapping[str, Any]) -> Record | None:
+        """Set the given fields; returns None if there is no such record.
+
+        meta_data is replaced as a whole, not merged.
+        """
+        record = await self._session.get(Record, record_id)
+        if record is None:
+            return None
+        for field, value in changes.items():
+            setattr(record, field, value)
+        await self._session.flush()
+        return record

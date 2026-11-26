@@ -7,13 +7,17 @@ Alembic ignores those in migrations/env.py.
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from datetime import datetime
+from enum import StrEnum
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -23,6 +27,7 @@ from sqlalchemy import (
     Uuid,
     false,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -87,44 +92,45 @@ class Media(Base):
     )
 
 
+class RecordType(StrEnum):
+    """What a site record logs. Stored as text; a CHECK constraint keeps values to this list."""
+
+    PROGRESS = "progress"
+    DELAY = "delay"
+    SAFETY = "safety"
+    PEOPLE_HOURS = "people_hours"
+    EQUIPMENT = "equipment"
+    MATERIALS = "materials"
+    NOTE = "note"
+
+
 class Record(Base):
-    """A suggested record. Keeping both payloads shows which fields engineers corrected."""
+    """An entry in the site log: something that happened on site."""
 
     __tablename__ = "records"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    chat_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("chats.id", ondelete="CASCADE"), nullable=False
+    # The day it happened. Separate from created_at (when it was logged) so entries can be
+    # backdated. Annotated as dt.date because a bare `date` would clash with the attribute name.
+    date: Mapped[dt.date] = mapped_column(Date, nullable=False, server_default=func.current_date())
+    type: Mapped[str] = mapped_column(Text, nullable=False)
+    short_description: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Free-form extra detail, e.g. {"quantity": 12, "unit": "m3"} for progress. Named meta_data
+    # because SQLAlchemy reserves `metadata` on models.
+    meta_data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
-    record_type: Mapped[str] = mapped_column(Text, nullable=False)
-    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
-    status: Mapped[str] = mapped_column(Text, nullable=False, default="proposed")
-    proposed_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
-    final_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
-    missing_fields: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
-    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    langfuse_trace_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
     __table_args__ = (
-        Index("ix_records_chat_id", "chat_id"),
-        Index("ix_records_status", "status"),
-    )
-
-
-class RecordMedia(Base):
-    """Links records to their source photos."""
-
-    __tablename__ = "record_media"
-
-    record_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("records.id", ondelete="CASCADE"), primary_key=True
-    )
-    media_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("media.id", ondelete="CASCADE"), primary_key=True
+        CheckConstraint(
+            "type IN ({})".format(", ".join(f"'{t}'" for t in RecordType)),
+            name="ck_records_type",
+        ),
+        Index("ix_records_date", "date"),
     )
 
 
