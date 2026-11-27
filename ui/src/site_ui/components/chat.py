@@ -31,18 +31,12 @@ def _render_message(client: ApiClient, message: Message) -> None:
 def _stream_reply(client: ApiClient, chat_id: str, prompt: str) -> None:
     """Show each agent step in a status box as it streams in, then the answer below it."""
     status = st.status("Thinking…", expanded=True)
-    searches = 0
     for event in client.stream_message(chat_id, prompt):
         match event["type"]:
-            case "tool_call":
-                searches += 1
-                status.update(label="Searching photos…")
-                status.write(f"🔍 Searching photos: *{event['args'].get('query', '')}*")
-            case "tool_result":
-                status.write(f"→ {event['found']} photos found")
+            case "step":
+                status.write(event["text"])
             case "final_answer":
-                label = f"Searched photos ({searches})" if searches else "Answered"
-                status.update(label=label, state="complete", expanded=False)
+                status.update(label="Answered", state="complete", expanded=False)
                 _render_content(client, Message.model_validate(event["message"]))
             case "error":
                 status.update(label="Something went wrong", state="error")
@@ -63,7 +57,7 @@ def render_chat(client: ApiClient) -> None:
             for message in client.list_messages(chat_id):
                 _render_message(client, message)
 
-    prompt = st.chat_input("Ask anything, or search the site photos", disabled=chat_id is None)
+    prompt = st.chat_input("Ask about tasks, records or site photos", disabled=chat_id is None)
     if prompt:
         with history:
             _render_message(client, Message(role="user", content=prompt))

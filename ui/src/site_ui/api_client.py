@@ -68,7 +68,7 @@ class ApiClient:
 
     def stream_message(self, chat_id: str, content: str) -> Iterator[dict[str, Any]]:
         """Send one message (the API remembers the rest of the chat) and yield the agent's
-        events as they arrive: tool_call, tool_result, then final_answer (or error)."""
+        events as they arrive: a step for each thing it does, then final_answer (or error)."""
         # With a stream, the timeout is the longest wait between chunks, not for the whole
         # reply. A model call plus a rerank can still take a while, so allow more than 10s.
         with self._http.stream(
