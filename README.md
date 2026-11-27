@@ -4,7 +4,8 @@ A single-user, local POC that turns a site engineer's photos, voice notes and te
 suggested structured records they approve, and finds photos from plain-English descriptions.
 
 The app runs in Docker. External calls go to the model providers (Anthropic, OpenAI, Cohere) and
-to Langfuse Cloud, which receives a trace of every chat turn (messages and photo descriptions).
+to Langfuse Cloud, which holds the agents' prompts and receives a trace of every chat turn
+(messages and photo descriptions).
 
 ## Quick start
 
@@ -26,8 +27,10 @@ Photos live in the `photos` Docker volume, not on the host. `make seed` fills it
 | Health   | http://localhost:8000/health |
 | Langfuse | https://cloud.langfuse.com   |
 
-Langfuse keys come from your Langfuse Cloud project under Settings > API Keys. Leave them empty
-to run without tracing.
+Langfuse keys come from your Langfuse Cloud project under Settings > API Keys. The chat needs
+them: the agents' prompts live in Langfuse (Prompts in the project sidebar) and are fetched from
+there, so a prompt can be edited without a code change. The API uses the version labelled
+`production`, and picks up a newly labelled version within about a minute.
 
 Port already taken? Set `API_PORT` or `UI_PORT` in `.env`.
 

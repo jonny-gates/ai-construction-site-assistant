@@ -27,7 +27,7 @@ CHAT_TURN_TRACE_NAME = "answer-chat-message"
 def init_langfuse(settings: Settings) -> Langfuse | None:
     """Create the process-wide Langfuse client. Returns None when keys are not set."""
     if not settings.langfuse_configured:
-        log.warning("Langfuse keys not set; tracing disabled")
+        log.warning("Langfuse keys not set; tracing disabled and the agents can't fetch prompts")
         return None
     return Langfuse(
         public_key=settings.langfuse_public_key,

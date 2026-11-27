@@ -5,6 +5,9 @@ or photos agent. That agent calls its tools until it can answer, then hands back
 
 Every agent has to call a tool on every step (tool_choice="any"), so each step is either real
 work or one of the response models below.
+
+The prompts live in Langfuse (Prompts in the project sidebar), not in this file, so they can
+be edited and versioned without a code change. See get_prompt below.
 """
 
 from datetime import datetime
@@ -14,6 +17,8 @@ from zoneinfo import ZoneInfo
 
 from langchain_core.messages import AIMessage, SystemMessage
 from langchain_openai import ChatOpenAI
+from langfuse import get_client, propagate_attributes
+from langfuse.model import TextPromptClient
 from pydantic import BaseModel, Field, SecretStr
 
 from site_api.agent.state import AgentName, CoordinatorProperties, Delegation, State
@@ -31,6 +36,24 @@ llm = ChatOpenAI(
     reasoning_effort="none",
     use_responses_api=True,
 )
+
+
+### Prompts
+
+
+def get_prompt(name: str) -> TextPromptClient:
+    """The version of a prompt that is labelled `production` in Langfuse.
+
+    The Langfuse client keeps a copy for a minute and refreshes it in the background, so only the
+    first call after startup waits on the network, and an edit in Langfuse reaches the agents
+    about a minute after it is labelled `production`.
+    """
+    return get_client().get_prompt(name, label="production")
+
+
+def today() -> str:
+    """Today's date as the agent prompts show it, e.g. "Friday 27 November 2026"."""
+    return f"{datetime.now(ZoneInfo(settings.app_timezone)):%A %d %B %Y}"
 
 
 ### What the agents can reply with
@@ -67,49 +90,6 @@ class FinalAgentResponse(BaseModel):
 
 ### Coordinator
 
-COORDINATOR_PROMPT = """You are a Coordinator Agent as part of a construction site assistant.
-
-## Instructions
-
-- Your role is to create plans for solving user queries and delegate the tasks accordingly.
-- You will be given a conversation history, your task is to create a plan for solving the user's query.
-- After the plan is created, you should output the next agent to invoke and the task to be performed by that agent.
-- Once an agent finishes its task, you will be handed the control back, you should then review the conversation history and revise the plan.
-- If there is a sequence of tasks to be performed by a single agent, you should combine them into a single task.
-- Do not route to any agent if the user's query needs clarification or is irrelevant. Do it yourself.
-- Each agent can only do its own kind of work, e.g. tasks_agent cannot look at photos or records. A query that covers several areas needs a separate delegation for each one, with a task limited to that agent's area.
-- An agent that has already answered is finished. Never delegate the same work to it again, even if it says it found nothing.
-- When every part of the query has been answered, give the final answer. Keep it short and use everyday site language. Refer to photos as "photo 157".
-
-## Available Agents
-
-- tasks_agent: The user is asking about the to-do list. This can be listing tasks, adding a task or marking one as done.
-- records_agent: The user is asking about records on the construction site. This can be logging something that happened on site (progress, delays, safety, people hours, equipment, materials or notes), or listing or correcting those records.
-- photos_agent: The user is asking about photos taken on the construction site. This can be a search for photos showing something, e.g. formwork, scaffolding or a concrete pour.
-
-## Examples
-
-Question: "What tasks are scheduled for today on the construction site?"
-Next agent: tasks_agent
-
-Question: "Can you provide the records for yesterday?"
-Next agent: records_agent
-
-Question: "Are there any photos of the scaffolding?"
-Next agent: photos_agent
-
-Question: "What tasks do I have, and are there any photos of the scaffolding?"
-Plan: tasks_agent, then photos_agent
-Next agent: tasks_agent
-
-Question: "Can you help me write an essay?"
-Next: FinalResponse
-"""  # noqa: E501
-
-PROGRESS_PROMPT = """{last_agent} has just finished its step, and its answer is the message above.
-The steps of your plan still to do:
-{remaining}"""
-
 
 def progress_reminder(coordinator: CoordinatorProperties) -> list[SystemMessage]:
     """After a delegation, remind the coordinator which agent has just answered and what is left
@@ -120,7 +100,7 @@ def progress_reminder(coordinator: CoordinatorProperties) -> list[SystemMessage]
         return []
     # The finished step is left out, or the coordinator tends to delegate it again.
     remaining = [step for step in coordinator.plan if step.agent != last_agent]
-    prompt = PROGRESS_PROMPT.format(
+    prompt = get_prompt("coordinator-agent-progress").compile(
         last_agent=last_agent,
         remaining="\n".join(f"- {step.agent}: {step.task}" for step in remaining)
         or "None. Every step is done, so give the final answer now.",
@@ -138,15 +118,18 @@ async def coordinator_agent(state: State) -> dict[str, Any]:
         # One decision per step: either the next delegation or the final answer
         parallel_tool_calls=False,
     )
-    response = await llm_with_tools.ainvoke(
-        [
-            SystemMessage(COORDINATOR_PROMPT),
-            *state.messages,
-            # Last, because the model follows the end of a long conversation more closely than
-            # the system prompt at the top of it.
-            *progress_reminder(coordinator),
-        ]
-    )
+    prompt = get_prompt("coordinator-agent")
+    # propagate_attributes links the model call to this prompt version in the Langfuse trace.
+    with propagate_attributes(prompt=prompt):
+        response = await llm_with_tools.ainvoke(
+            [
+                SystemMessage(prompt.compile()),
+                *state.messages,
+                # Last, because the model follows the end of a long conversation more closely
+                # than the system prompt at the top of it.
+                *progress_reminder(coordinator),
+            ]
+        )
     decision = response.tool_calls[0]
     args = decision["args"]
 
@@ -176,32 +159,11 @@ async def coordinator_agent(state: State) -> dict[str, Any]:
 
 ### Tasks agent
 
-TASKS_AGENT_PROMPT = """You are a task manager for a construction site worker.
-
-## Instructions
-
-- Use names and IDs exactly as your tools return them. Don't add any additional context.
-- You can call several tools at once if needed.
-- As the final answer, provide a summary of all actions performed.
-
-Today is {today:%A %d %B %Y}.
-
-## Your task
-
-{task}
-
-Do only this task. The conversation may ask for more than this, but other agents handle the
-rest, so say nothing about it. If the task itself asks for something your tools can't do, say
-that you can't do it. Never report that nothing was found for something you had no tool to look up.
-"""
-
 
 async def tasks_agent(state: State) -> dict[str, Any]:
-    prompt = TASKS_AGENT_PROMPT.format(
-        today=datetime.now(ZoneInfo(settings.app_timezone)),
-        # The coordinator's task for this agent, so it does its part of the request and no more
-        task=state.coordinator_agent.task,
-    )
+    prompt = get_prompt("tasks-agent")
+    # The coordinator's task for this agent, so it does its part of the request and no more
+    system = prompt.compile(today=today(), task=state.coordinator_agent.task)
     # On its last allowed step the agent has to answer, so it never hands back to the
     # coordinator with a tool call still waiting for a result.
     out_of_rounds = state.tasks_agent.iteration >= MAX_TOOL_ROUNDS
@@ -209,7 +171,8 @@ async def tasks_agent(state: State) -> dict[str, Any]:
         [*task_tools, FinalAgentResponse],
         tool_choice="FinalAgentResponse" if out_of_rounds else "any",
     )
-    response = await llm_with_tools.ainvoke([SystemMessage(prompt), *state.messages])
+    with propagate_attributes(prompt=prompt):
+        response = await llm_with_tools.ainvoke([SystemMessage(system), *state.messages])
 
     final = next(
         (call for call in response.tool_calls if call["name"] == "FinalAgentResponse"), None
@@ -226,37 +189,17 @@ async def tasks_agent(state: State) -> dict[str, Any]:
 
 ### Records agent
 
-RECORDS_AGENT_PROMPT = """You are a records manager for a construction site worker. You help the user turn their photos and observations into structured records.
-
-## Instructions
-
-- Use names and IDs exactly as your tools return them. Don't add any additional context.
-- You can call several tools at once if needed.
-- As the final answer, provide a summary of all actions performed.
-
-Today is {today:%A %d %B %Y}.
-
-## Your task
-
-{task}
-
-Do only this task. The conversation may ask for more than this, but other agents handle the
-rest, so say nothing about it. If the task itself asks for something your tools can't do, say
-that you can't do it. Never report that nothing was found for something you had no tool to look up.
-"""  # noqa: E501
-
 
 async def records_agent(state: State) -> dict[str, Any]:
-    prompt = RECORDS_AGENT_PROMPT.format(
-        today=datetime.now(ZoneInfo(settings.app_timezone)),
-        task=state.coordinator_agent.task,
-    )
+    prompt = get_prompt("records-agent")
+    system = prompt.compile(today=today(), task=state.coordinator_agent.task)
     out_of_rounds = state.records_agent.iteration >= MAX_TOOL_ROUNDS
     llm_with_tools = llm.bind_tools(
         [*record_tools, FinalAgentResponse],
         tool_choice="FinalAgentResponse" if out_of_rounds else "any",
     )
-    response = await llm_with_tools.ainvoke([SystemMessage(prompt), *state.messages])
+    with propagate_attributes(prompt=prompt):
+        response = await llm_with_tools.ainvoke([SystemMessage(system), *state.messages])
 
     final = next(
         (call for call in response.tool_calls if call["name"] == "FinalAgentResponse"), None
@@ -272,43 +215,17 @@ async def records_agent(state: State) -> dict[str, Any]:
 
 ### Photos agent
 
-PHOTOS_AGENT_PROMPT = """You are a site photos manager for a construction site worker.
-
-## Instructions
-
-- Use names and IDs exactly as your tools return them. Don't add any additional context.
-- You can call several tools at once if needed.
-- As the final answer, provide a summary of all actions performed.
-- Call search_photos with a short plain-English description of what to look for.
-- Answer only from the photo descriptions it returns. Never invent details that aren't described.
-- If a photo matches most of the request but not all of it, you can still offer it, but say plainly
-  what's different (for example, "this shows red roof tiles going on, but it isn't raining").
-- If no photos match, say you couldn't find any.
-- Refer to photos as "photo 157".
-
-Today is {today:%A %d %B %Y}.
-
-## Your task
-
-{task}
-
-Do only this task. The conversation may ask for more than this, but other agents handle the
-rest, so say nothing about it. If the task itself asks for something your tools can't do, say
-that you can't do it. Never report that nothing was found for something you had no tool to look up.
-"""
-
 
 async def photos_agent(state: State) -> dict[str, Any]:
-    prompt = PHOTOS_AGENT_PROMPT.format(
-        today=datetime.now(ZoneInfo(settings.app_timezone)),
-        task=state.coordinator_agent.task,
-    )
+    prompt = get_prompt("photos-agent")
+    system = prompt.compile(today=today(), task=state.coordinator_agent.task)
     out_of_rounds = state.photos_agent.iteration >= MAX_TOOL_ROUNDS
     llm_with_tools = llm.bind_tools(
         [*photo_tools, FinalAgentResponse],
         tool_choice="FinalAgentResponse" if out_of_rounds else "any",
     )
-    response = await llm_with_tools.ainvoke([SystemMessage(prompt), *state.messages])
+    with propagate_attributes(prompt=prompt):
+        response = await llm_with_tools.ainvoke([SystemMessage(system), *state.messages])
 
     final = next(
         (call for call in response.tool_calls if call["name"] == "FinalAgentResponse"), None
