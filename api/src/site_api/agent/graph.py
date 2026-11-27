@@ -102,10 +102,10 @@ def run_config(chat_id: Any, turn: tracing.ChatTurn) -> RunnableConfig:
 
 
 def new_turn(content: str) -> dict[str, Any]:
-    """The graph's input for one turn: the user's message, and a coordinator starting afresh.
-    Without the reset, the checkpointer would carry its step count and plan over from the chat's
-    last turn."""
-    return {"messages": [HumanMessage(content)], "coordinator_agent": {}}
+    """The graph's input for one turn: the user's message, a coordinator starting afresh, and no
+    photos found yet. Without the resets, the checkpointer would carry the coordinator's step
+    count and plan, and the last turn's photos, over from the chat's last turn."""
+    return {"messages": [HumanMessage(content)], "coordinator_agent": {}, "found_photo_ids": []}
 
 
 def to_dict(message: Any, photo_ids: dict[str, list[int]]) -> dict[str, Any]:

@@ -77,15 +77,20 @@ class FinalResponse(BaseModel):
     """Call this to give the user your final answer."""
 
     answer: str = Field(description="The answer to show the user.")
-    photo_ids: list[int] = Field(
-        description="IDs of the photos the answer refers to, best first. Empty if none."
-    )
 
 
 class FinalAgentResponse(BaseModel):
     """Call this tool when the final answer is possible using available information."""
 
     answer: str = Field(description="Answer to the request")
+
+
+class FinalPhotosAgentResponse(FinalAgentResponse):
+    """Call this tool when the final answer is possible using available information."""
+
+    photo_ids: list[int] = Field(
+        description="IDs of the photos that match the request, best first. Empty if none match."
+    )
 
 
 ### Coordinator
@@ -152,7 +157,8 @@ async def coordinator_agent(state: State) -> dict[str, Any]:
     answer_id = str(uuid4())
     return {
         "messages": [AIMessage(content=args["answer"], id=answer_id)],
-        "photo_ids": {answer_id: args["photo_ids"]},
+        # The photos behind this answer are the ones the photos agent handed back this turn.
+        "photo_ids": {answer_id: state.found_photo_ids},
         "coordinator_agent": {"iteration": coordinator.iteration + 1, "final_answer": True},
     }
 
@@ -221,19 +227,25 @@ async def photos_agent(state: State) -> dict[str, Any]:
     system = prompt.compile(today=today(), task=state.coordinator_agent.task)
     out_of_rounds = state.photos_agent.iteration >= MAX_TOOL_ROUNDS
     llm_with_tools = llm.bind_tools(
-        [*photo_tools, FinalAgentResponse],
-        tool_choice="FinalAgentResponse" if out_of_rounds else "any",
+        [*photo_tools, FinalPhotosAgentResponse],
+        tool_choice="FinalPhotosAgentResponse" if out_of_rounds else "any",
     )
     with propagate_attributes(prompt=prompt):
         response = await llm_with_tools.ainvoke([SystemMessage(system), *state.messages])
 
     final = next(
-        (call for call in response.tool_calls if call["name"] == "FinalAgentResponse"), None
+        (call for call in response.tool_calls if call["name"] == "FinalPhotosAgentResponse"), None
     )
-    return {
+    update: dict[str, Any] = {
         "messages": [AIMessage(content=final["args"]["answer"]) if final else response],
         "photos_agent": {
             "iteration": state.photos_agent.iteration + 1,
             "final_answer": final is not None,
         },
     }
+    if final:
+        # Added to what an earlier delegation this turn found. dict.fromkeys drops repeats and
+        # keeps the order.
+        found = [*state.found_photo_ids, *final["args"]["photo_ids"]]
+        update["found_photo_ids"] = list(dict.fromkeys(found))
+    return update
