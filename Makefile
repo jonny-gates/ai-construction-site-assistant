@@ -40,8 +40,8 @@ migration: ## Autogenerate a migration: make migration m="add records"
 	@test -n "$(m)" || (echo 'usage: make migration m="message"' && exit 1)
 	$(COMPOSE) run --rm migrate alembic revision --autogenerate -m "$(m)"
 
-seed: ## Load demo photos and voice notes through the API (M5)
-	@echo "make seed arrives in M5"
+seed: ## Copy data/Construction-Photos into the photos volume (safe to repeat)
+	$(COMPOSE) run --rm seed-photos
 
 fmt: ## Format code
 	$(RUN) ruff format .
@@ -78,5 +78,5 @@ psql: ## psql shell in db
 	$(COMPOSE) exec db psql -U $${POSTGRES_USER:-app} -d $${POSTGRES_DB:-site_assistant}
 
 nuke: ## down -v after confirmation; deletes all data
-	@read -p "This deletes all volumes (database, media). Continue? [y/N] " a && [ "$$a" = "y" ]
+	@read -p "This deletes all volumes (database, media, photos). Continue? [y/N] " a && [ "$$a" = "y" ]
 	$(COMPOSE) down -v

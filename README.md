@@ -12,7 +12,12 @@ to Langfuse Cloud, which receives a trace of every chat turn (messages and photo
 make setup   # creates .env from .env.example, syncs Python deps
 # add your model provider keys and Langfuse Cloud keys to .env
 make up      # db, migrate, api, ui
+make seed    # copy data/Construction-Photos into the photos volume
 ```
+
+Photos live in the `photos` Docker volume, not on the host. `make seed` fills it from
+`data/Construction-Photos` (not in git) and is safe to repeat. Run it once after the first
+`make up`, and again after `make nuke`; until then `/photos/...` returns 404.
 
 | Service  | URL                          |
 | -------- | ---------------------------- |
@@ -34,6 +39,7 @@ make trace-test               # one Claude call + one OpenAI call, traced in Lan
 make datasets-push            # upload api/evals/datasets/*.json to Langfuse
 make migration m="add thing"  # alembic autogenerate into api/migrations/versions
 make logs s=api
+make seed                     # (re)load photos into the photos volume
 make nuke                     # drop all volumes
 ```
 

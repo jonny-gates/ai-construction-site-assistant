@@ -54,7 +54,7 @@ services:
     volumes:
       - ./api/src:/app/api/src
       - media:/data/media
-      - ./data/Construction-Photos:/data/photos:ro
+      - photos:/data/photos
     depends_on:
       db:
         condition: service_healthy
@@ -66,6 +66,20 @@ services:
       timeout: 5s
       retries: 20
       start_period: 10s
+
+  # One-shot: copies the photo dataset from the host into the photos volume. Not started by
+  # `make up` (it has a profile); run it with `make seed`. Safe to repeat: -u only copies
+  # files that are new or changed.
+  seed-photos:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: site-assistant-api
+    profiles: ["seed"]
+    command: ["cp", "-a", "-u", "/seed/.", "/data/photos/"]
+    volumes:
+      - ./data/Construction-Photos:/seed:ro
+      - photos:/data/photos
 
   ui:
     build:
@@ -124,3 +138,4 @@ services:
 volumes:
   db_data:
   media:
+  photos:

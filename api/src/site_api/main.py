@@ -52,8 +52,9 @@ def create_app() -> FastAPI:
     app.include_router(chats.router)
     app.include_router(tasks.router)
     app.include_router(records.router)
-    # Site photos, e.g. /photos/B1080_Stairs/55_3618294009.jpg. check_dir=False because the
-    # tests build the app on machines without that folder.
+    # Site photos, e.g. /photos/B1080_Stairs/55_3618294009.jpg, read from the photos Docker
+    # volume (filled by `make seed`). check_dir=False because the tests build the app on
+    # machines without that folder.
     app.mount(
         "/photos",
         StaticFiles(directory=get_settings().photos_dir, check_dir=False),
