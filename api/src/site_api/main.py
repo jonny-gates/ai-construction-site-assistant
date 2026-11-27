@@ -14,7 +14,7 @@ from site_api.agent.graph import workflow
 from site_api.config import get_settings
 from site_api.db.session import make_engine, make_session_factory
 from site_api.llm.tracing import init_langfuse
-from site_api.routers import chats, health, records, tasks
+from site_api.routers import chats, feedback, health, records, tasks
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +50,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(health.router)
     app.include_router(chats.router)
+    app.include_router(feedback.router)
     app.include_router(tasks.router)
     app.include_router(records.router)
     # Site photos, e.g. /photos/B1080_Stairs/55_3618294009.jpg, read from the photos Docker

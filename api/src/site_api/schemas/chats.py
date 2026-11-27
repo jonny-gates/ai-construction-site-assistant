@@ -38,3 +38,11 @@ class MessageOut(BaseModel):
     role: str  # "user" or "assistant"
     content: str
     photos: list[Photo] = []
+    # The Langfuse trace that produced an assistant answer. The UI sends it back with feedback.
+    trace_id: str | None = None
+
+
+class FeedbackIn(BaseModel):
+    trace_id: str
+    positive: bool  # thumbs up or thumbs down
+    comment: str | None = None

@@ -22,6 +22,7 @@ from site_api.config import Settings
 log = logging.getLogger(__name__)
 
 CHAT_TURN_TRACE_NAME = "answer-chat-message"
+FEEDBACK_SCORE_NAME = "user-feedback"
 
 
 def init_langfuse(settings: Settings) -> Langfuse | None:
@@ -73,6 +74,23 @@ def chat_turn(settings: Settings, chat_id: Any, user_message: str) -> Iterator[C
         ) as span,
     ):
         yield ChatTurn(callbacks=[langchain_handler()], span=span)
+
+
+def record_feedback(trace_id: str, positive: bool, comment: str | None) -> None:
+    """Attach the user's thumbs up/down (and comment, if any) to a chat turn's trace as a score.
+
+    The score id is the same every time for a trace, so sending again (the comment arrives after
+    the thumb, or the user changes their mind) updates the one score instead of adding another.
+    Langfuse replaces the whole score, so each call has to carry both the thumb and the comment.
+    """
+    get_client().create_score(
+        trace_id=trace_id,
+        name=FEEDBACK_SCORE_NAME,
+        value=1 if positive else 0,
+        data_type="BOOLEAN",
+        comment=comment,
+        score_id=f"{FEEDBACK_SCORE_NAME}-{trace_id}",
+    )
 
 
 def flush() -> None:

@@ -155,8 +155,15 @@ async def coordinator_agent(state: State) -> dict[str, Any]:
     # Save the answer as a plain message rather than the FinalResponse tool call. OpenAI rejects a
     # history holding a tool call with no result, which would break the chat's next turn.
     answer_id = str(uuid4())
+    answer = AIMessage(
+        content=args["answer"],
+        id=answer_id,
+        # The Langfuse trace of this turn, kept on the message so the user's feedback on the
+        # answer can be attached to it, even after the chat is reloaded. None when untraced.
+        additional_kwargs={"trace_id": get_client().get_current_trace_id()},
+    )
     return {
-        "messages": [AIMessage(content=args["answer"], id=answer_id)],
+        "messages": [answer],
         # The photos behind this answer are the ones the photos agent handed back this turn.
         "photo_ids": {answer_id: state.found_photo_ids},
         "coordinator_agent": {"iteration": coordinator.iteration + 1, "final_answer": True},

@@ -115,6 +115,8 @@ def to_dict(message: Any, photo_ids: dict[str, list[int]]) -> dict[str, Any]:
         "role": "user" if isinstance(message, HumanMessage) else "assistant",
         "content": message.content,
         "photos": [photos[i] for i in ids if i in photos],
+        # Only final answers have one (see coordinator_agent); feedback is scored against it.
+        "trace_id": message.additional_kwargs.get("trace_id"),
     }
 
 

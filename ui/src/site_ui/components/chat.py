@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from site_ui.api_client import ApiClient, Message, Photo
+from site_ui.api_client import ApiClient, ApiError, Message, Photo
 
 HISTORY_HEIGHT = 560
 
@@ -12,10 +12,46 @@ def latest_photos(messages: list[Message]) -> list[Photo]:
     return messages[-1].photos if messages else []
 
 
-def _render_message(message: Message) -> None:
+def _send_feedback(client: ApiClient, trace_id: str) -> None:
+    """Runs when the thumb or the comment changes. Both send the whole feedback, because the API
+    replaces what it had for this answer."""
+    rating = st.session_state[f"feedback-{trace_id}"]  # 1 thumbs up, 0 thumbs down
+    if rating is None:  # the selected thumb was clicked again, which clears it
+        return
+    comment = st.session_state.get(f"feedback-comment-{trace_id}") or None
+    try:
+        client.send_feedback(trace_id, positive=rating == 1, comment=comment)
+    except ApiError as exc:
+        st.toast(f"Couldn't send feedback: {exc}")
+    else:
+        if comment:
+            st.toast("Thanks for the feedback")
+
+
+def _render_feedback(client: ApiClient, message: Message) -> None:
+    """Thumbs under an answer, then a comment box once one is picked."""
+    if message.trace_id is None:  # a user message, or an answer that wasn't traced
+        return
+    # Keyed by trace, so the widgets keep their state whether the answer was just streamed or
+    # is drawn again from the chat's history on the next rerun.
+    key = f"feedback-{message.trace_id}"
+    st.feedback("thumbs", key=key, on_change=_send_feedback, args=(client, message.trace_id))
+    if st.session_state.get(key) is not None:
+        st.text_input(
+            "Comment",
+            key=f"feedback-comment-{message.trace_id}",
+            placeholder="Add a comment (optional) and press Enter",
+            label_visibility="collapsed",
+            on_change=_send_feedback,
+            args=(client, message.trace_id),
+        )
+
+
+def _render_message(client: ApiClient, message: Message) -> None:
     # Text only: a message's photos are shown in the gallery panel, not here.
     with st.chat_message(message.role):
         st.markdown(message.content)
+        _render_feedback(client, message)
 
 
 def _stream_reply(client: ApiClient, chat_id: str, prompt: str) -> Message | None:
@@ -31,6 +67,7 @@ def _stream_reply(client: ApiClient, chat_id: str, prompt: str) -> Message | Non
                 status.update(label="Answered", state="complete", expanded=False)
                 reply = Message.model_validate(event["message"])
                 st.markdown(reply.content)
+                _render_feedback(client, reply)
             case "error":
                 status.update(label="Something went wrong", state="error")
                 st.error(event["detail"])
@@ -48,12 +85,12 @@ def render_chat(client: ApiClient, messages: list[Message]) -> None:
         if chat_id is None:
             st.info("Start a new chat or pick one from the left.")
         for message in messages:
-            _render_message(message)
+            _render_message(client, message)
 
     prompt = st.chat_input("Ask about tasks, records or site photos", disabled=chat_id is None)
     if prompt:
         with history:
-            _render_message(Message(role="user", content=prompt))
+            _render_message(client, Message(role="user", content=prompt))
             with st.chat_message("assistant"):
                 reply = _stream_reply(client, chat_id, prompt)
         # Rerun only when the answer changes what the gallery shows: the rerun reloads the chat

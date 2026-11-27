@@ -34,6 +34,8 @@ class Message(BaseModel):
     role: str
     content: str
     photos: list[Photo] = []
+    # Set on assistant answers: the Langfuse trace to attach the user's feedback to.
+    trace_id: str | None = None
 
 
 class ApiError(Exception):
@@ -78,6 +80,15 @@ class ApiClient:
             for line in response.iter_lines():
                 if line.startswith("data: "):  # blank lines separate the events
                     yield json.loads(line.removeprefix("data: "))
+
+    def send_feedback(self, trace_id: str, positive: bool, comment: str | None = None) -> None:
+        """Rate an answer. Sending again for the same trace replaces the earlier feedback, so
+        always send the thumb and the comment together."""
+        self._request(
+            "POST",
+            "/feedback",
+            json={"trace_id": trace_id, "positive": positive, "comment": comment},
+        )
 
     def photo(self, image_file: str) -> bytes:
         return self._http.get(f"/photos/{image_file}").content
