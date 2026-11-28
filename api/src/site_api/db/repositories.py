@@ -86,6 +86,11 @@ class RecordRepository:
         stmt = select(Record).order_by(Record.date.desc(), Record.created_at.desc())
         return (await self._session.execute(stmt)).scalars().all()
 
+    async def get_many(self, ids: Sequence[uuid.UUID]) -> Sequence[Record]:
+        """The records with these ids, in no particular order. An id with no record is skipped."""
+        stmt = select(Record).where(Record.id.in_(ids))
+        return (await self._session.execute(stmt)).scalars().all()
+
     async def create(
         self,
         *,

@@ -2,6 +2,7 @@
 
 import operator
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
@@ -44,6 +45,10 @@ class State(BaseModel):
     # and photos agents hand back. The coordinator files them under its final answer in
     # photo_ids. Reset at the start of every turn.
     found_photo_ids: list[int] = []
+    # The same pair for site records: the ids each final answer is about, keyed by that answer's
+    # message id, and the ids the records agent has handed back so far this turn.
+    record_ids: Annotated[dict[str, list[UUID]], operator.or_] = {}
+    found_record_ids: list[UUID] = []
     coordinator_agent: CoordinatorProperties = CoordinatorProperties()
     tasks_agent: AgentProperties = AgentProperties()
     records_agent: AgentProperties = AgentProperties()

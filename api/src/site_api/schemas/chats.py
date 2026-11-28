@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from site_api.schemas.records import RecordOut
+
 
 class ChatCreate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
@@ -40,6 +42,8 @@ class MessageOut(BaseModel):
     role: str  # "user" or "assistant"
     content: str
     photos: list[Photo] = []
+    # The site records an assistant answer is about, as they are now.
+    records: list[RecordOut] = []
     # The Langfuse trace that produced an assistant answer. The UI sends it back with feedback.
     trace_id: str | None = None
 

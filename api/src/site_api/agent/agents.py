@@ -10,9 +10,10 @@ The prompts live in Langfuse (Prompts in the project sidebar), not in this file,
 be edited and versioned without a code change. See get_prompt below.
 """
 
+from contextlib import suppress
 from datetime import datetime
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from langchain_core.messages import AIMessage, SystemMessage
@@ -91,6 +92,10 @@ class FinalRecordsAgentResponse(FinalAgentResponse):
     photo_ids: list[int] = Field(
         description="IDs of the photos attached to the records in your answer, as listed on "
         "each record. Empty if they have none."
+    )
+    record_ids: list[UUID] = Field(
+        description="IDs of the records your answer is about: the ones you listed, created or "
+        "updated, in the order you mention them. Empty if there are none."
     )
 
 
@@ -173,8 +178,10 @@ async def coordinator_agent(state: State) -> dict[str, Any]:
     )
     return {
         "messages": [answer],
-        # The photos behind this answer are the ones the photos agent handed back this turn.
+        # The photos and records behind this answer are the ones the agents handed back this
+        # turn.
         "photo_ids": {answer_id: state.found_photo_ids},
+        "record_ids": {answer_id: state.found_record_ids},
         "coordinator_agent": {"iteration": coordinator.iteration + 1, "final_answer": True},
     }
 
@@ -212,6 +219,16 @@ async def tasks_agent(state: State) -> dict[str, Any]:
 ### Records agent
 
 
+def to_uuids(ids: list[str]) -> list[UUID]:
+    """The record IDs the model gave, leaving out any it didn't copy exactly. A bad one kept in
+    the chat's state would fail the record lookup every time the chat is loaded."""
+    uuids = []
+    for id_ in ids:
+        with suppress(ValueError):
+            uuids.append(UUID(id_))
+    return uuids
+
+
 async def records_agent(state: State) -> dict[str, Any]:
     prompt = get_prompt("records-agent")
     system = prompt.compile(today=today(), task=state.coordinator_agent.task)
@@ -234,8 +251,12 @@ async def records_agent(state: State) -> dict[str, Any]:
         },
     }
     if final:
-        # The records' evidence photos go in the answer's gallery, the same way the photos
-        # agent's finds do below.
+        # The records go in the answer's records panel. Added to what an earlier delegation
+        # this turn found: dict.fromkeys drops repeats and keeps the order.
+        records = [*state.found_record_ids, *to_uuids(final["args"]["record_ids"])]
+        update["found_record_ids"] = list(dict.fromkeys(records))
+        # Their evidence photos go in the answer's gallery, the same way the photos agent's
+        # finds do below.
         found = [*state.found_photo_ids, *final["args"]["photo_ids"]]
         update["found_photo_ids"] = list(dict.fromkeys(found))
     return update

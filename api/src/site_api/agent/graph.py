@@ -8,12 +8,13 @@
     (records_agent and photos_agent are wired the same way)
 
 main.py compiles `workflow` with a Postgres checkpointer, so each chat's state (its messages and
-the photos each answer cites) is saved under the chat's id, which LangGraph calls the thread id.
+the photos and records each answer cites) is saved under the chat's id, which LangGraph calls the
+thread id.
 """
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Mapping
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
@@ -24,9 +25,11 @@ from langgraph.prebuilt import ToolNode
 from site_api import rag
 from site_api.agent.agents import coordinator_agent, photos_agent, records_agent, tasks_agent
 from site_api.agent.state import State
-from site_api.agent.tools import photo_tools, record_tools, task_tools
+from site_api.agent.tools import photo_tools, record_tools, sessions, task_tools
 from site_api.config import get_settings
+from site_api.db.repositories import RecordRepository
 from site_api.llm import tracing
+from site_api.schemas.records import RecordOut
 
 settings = get_settings()
 
@@ -115,12 +118,18 @@ def attached_photos_note(photos: list[dict[str, Any]]) -> SystemMessage:
 
 def new_turn(content: str, photo_ids: list[int] | None = None) -> dict[str, Any]:
     """The graph's input for one turn: the user's message, a coordinator starting afresh, and no
-    photos found yet. Without the resets, the checkpointer would carry the coordinator's step
-    count and plan, and the last turn's photos, over from the chat's last turn.
+    photos or records found yet. Without the resets, the checkpointer would carry the
+    coordinator's step count and plan, and the last turn's photos and records, over from the
+    chat's last turn.
 
     `photo_ids` are the photos the user attached, already in the library (POST /photos)."""
     message = HumanMessage(content, id=str(uuid4()))
-    turn: dict[str, Any] = {"messages": [message], "coordinator_agent": {}, "found_photo_ids": []}
+    turn: dict[str, Any] = {
+        "messages": [message],
+        "coordinator_agent": {},
+        "found_photo_ids": [],
+        "found_record_ids": [],
+    }
     photos = rag.get_photos(photo_ids) if photo_ids else {}
     # An id that isn't in the library is dropped.
     attached = [photos[i] for i in photo_ids or [] if i in photos]
@@ -137,13 +146,27 @@ def new_turn(content: str, photo_ids: list[int] | None = None) -> dict[str, Any]
     return turn
 
 
-def to_dict(message: Any, photo_ids: dict[str, list[int]]) -> dict[str, Any]:
-    ids = photo_ids.get(message.id, [])
+async def get_records(ids: list[UUID]) -> list[dict[str, Any]]:
+    """Look up records by id, in the order given, as the API sends them (see RecordOut)."""
+    if not ids:
+        return []
+    async with sessions.begin() as session:
+        records = {record.id: record for record in await RecordRepository(session).get_many(ids)}
+    return [
+        RecordOut.model_validate(records[i]).model_dump(mode="json") for i in ids if i in records
+    ]
+
+
+async def to_dict(message: Any, state: Mapping[str, Any]) -> dict[str, Any]:
+    """A message as the API sends it, with the photos and records filed under it in `state`.
+    A chat from before an answer had either has no entry for it, hence the defaults."""
+    ids = state.get("photo_ids", {}).get(message.id, [])
     photos = rag.get_photos(ids)
     return {
         "role": "user" if isinstance(message, HumanMessage) else "assistant",
         "content": message.content,
         "photos": [photos[i] for i in ids if i in photos],
+        "records": await get_records(state.get("record_ids", {}).get(message.id, [])),
         # Only final answers have one (see coordinator_agent); feedback is scored against it.
         "trace_id": message.additional_kwargs.get("trace_id"),
     }
@@ -155,7 +178,7 @@ async def send_message(
     """Run one turn. The checkpointer loads the chat's earlier messages and saves the new ones."""
     with tracing.chat_turn(settings, chat_id, content) as turn:
         state = await graph.ainvoke(new_turn(content, photo_ids), run_config(chat_id, turn))
-        reply = to_dict(state["messages"][-1], state["photo_ids"])
+        reply = await to_dict(state["messages"][-1], state)
         turn.set_output(reply["content"])
     return reply
 
@@ -172,12 +195,12 @@ TOOL_LABELS = {
 }
 
 
-def to_events(node: str, changes: dict[str, Any]) -> Iterator[dict[str, Any]]:
+async def to_events(node: str, changes: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
     """Turn one node's update (what the node returned) into events for the UI."""
     if node == "coordinator_agent":
         coordinator = changes["coordinator_agent"]
         if coordinator.get("final_answer"):
-            answer = to_dict(changes["messages"][-1], changes["photo_ids"])
+            answer = await to_dict(changes["messages"][-1], changes)
             yield {"type": "final_answer", "message": answer}
         else:
             agent = coordinator["next_agent"].replace("_", " ")  # "tasks_agent" -> "tasks agent"
@@ -204,7 +227,7 @@ async def stream_message(
             new_turn(content, photo_ids), run_config(chat_id, turn), stream_mode="updates"
         ):
             for node, changes in update.items():
-                for event in to_events(node, changes):
+                async for event in to_events(node, changes):
                     if event["type"] == "final_answer":
                         turn.set_output(event["message"]["content"])
                     yield event
@@ -216,7 +239,7 @@ async def get_messages(graph: CompiledStateGraph[Any], chat_id: Any) -> list[dic
     state = (await graph.aget_state(thread(chat_id))).values
     photo_ids = state.get("photo_ids", {})  # a new chat has no saved state yet
     return [
-        to_dict(message, photo_ids)
+        await to_dict(message, state)
         for message in state.get("messages", [])
         # Every final answer has an entry in photo_ids, even when it cites no photos. So does a
         # user message that had photos attached.

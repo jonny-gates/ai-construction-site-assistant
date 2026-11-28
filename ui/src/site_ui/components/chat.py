@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from site_ui.api_client import ApiClient, ApiError, Message, Photo
+from site_ui.api_client import ApiClient, ApiError, Message, Photo, Record
 
 HISTORY_HEIGHT = 560
 PHOTO_TYPES = ["jpg", "jpeg", "png", "heic", "webp"]  # what the chat box lets you attach
@@ -11,6 +11,12 @@ PHOTO_TYPES = ["jpg", "jpeg", "png", "heic", "webp"]  # what the chat box lets y
 def latest_photos(messages: list[Message]) -> list[Photo]:
     """The photos behind the chat's latest answer, which are the ones the gallery shows."""
     return messages[-1].photos if messages else []
+
+
+def latest_records(messages: list[Message]) -> list[Record]:
+    """The site records behind the chat's latest answer, which are the ones the records panel
+    shows."""
+    return messages[-1].records if messages else []
 
 
 def _send_feedback(client: ApiClient, trace_id: str) -> None:
@@ -49,7 +55,7 @@ def _render_feedback(client: ApiClient, message: Message) -> None:
 
 
 def _render_message(client: ApiClient, message: Message) -> None:
-    # Text only: a message's photos are shown in the gallery panel, not here.
+    # Text only: a message's photos and records are shown in the panels on the right, not here.
     with st.chat_message(message.role):
         st.markdown(message.content)
         if message.role == "user" and message.photos:
@@ -117,8 +123,9 @@ def render_chat(client: ApiClient, messages: list[Message]) -> None:
             _render_message(client, Message(role="user", content=text, photos=photos))
             with st.chat_message("assistant"):
                 reply = _stream_reply(client, chat_id, text, [photo.id for photo in photos])
-        # Rerun only when the answer changes what the gallery shows: the rerun reloads the chat
-        # from the API and lays the page out again with the new photos. Otherwise there is no
-        # rerun, so the status box stays on screen until the next one.
-        if reply is not None and reply.photos != latest_photos(messages):
+        # Rerun only when the answer changes what the panels on the right show: the rerun reloads
+        # the chat from the API and lays the page out again with the new photos and records.
+        # Otherwise there is no rerun, so the status box stays on screen until the next one.
+        shown = (latest_photos(messages), latest_records(messages))
+        if reply is not None and (reply.photos, reply.records) != shown:
             st.rerun()

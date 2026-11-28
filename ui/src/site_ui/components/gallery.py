@@ -15,7 +15,6 @@ def _photo(_client: ApiClient, image_file: str) -> bytes:
 
 def render_gallery(client: ApiClient, photos: list[Photo]) -> None:
     """The photos behind the chat's latest answer, as a grid."""
-    st.subheader(f"Photos ({len(photos)})")
     with st.container(height=GALLERY_HEIGHT, border=True):
         columns = st.columns(COLUMNS)
         for index, photo in enumerate(photos):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from collections.abc import Iterator
 from datetime import datetime
@@ -30,10 +31,23 @@ class Photo(BaseModel):
     description: str
 
 
+class Record(BaseModel):
+    """An entry in the site log."""
+
+    id: str
+    date: dt.date  # the day it happened
+    type: str  # progress, delay, safety, people_hours, equipment, materials or note
+    short_description: str
+    description: str | None = None
+    meta_data: dict[str, Any] = {}
+    photo_ids: list[int] = []
+
+
 class Message(BaseModel):
     role: str
     content: str
     photos: list[Photo] = []
+    records: list[Record] = []
     # Set on assistant answers: the Langfuse trace to attach the user's feedback to.
     trace_id: str | None = None
 
