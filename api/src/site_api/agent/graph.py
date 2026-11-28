@@ -13,8 +13,9 @@ the photos each answer cites) is saved under the chat's id, which LangGraph call
 
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
+from uuid import uuid4
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -101,11 +102,39 @@ def run_config(chat_id: Any, turn: tracing.ChatTurn) -> RunnableConfig:
     return config
 
 
-def new_turn(content: str) -> dict[str, Any]:
+def attached_photos_note(photos: list[dict[str, Any]]) -> SystemMessage:
+    """Tells the agents which photos came with the user's message. They can't see the pictures,
+    so each one is given as its library id and written description."""
+    lines = [f"- Photo {photo['id']}: {photo['description']}" for photo in photos]
+    return SystemMessage(
+        "The user attached these photos to the message above. They are already saved in the "
+        "photo library. If the message asks for a site record, pass the IDs of the photos that "
+        "show it as that record's photo_ids.\n" + "\n".join(lines)
+    )
+
+
+def new_turn(content: str, photo_ids: list[int] | None = None) -> dict[str, Any]:
     """The graph's input for one turn: the user's message, a coordinator starting afresh, and no
     photos found yet. Without the resets, the checkpointer would carry the coordinator's step
-    count and plan, and the last turn's photos, over from the chat's last turn."""
-    return {"messages": [HumanMessage(content)], "coordinator_agent": {}, "found_photo_ids": []}
+    count and plan, and the last turn's photos, over from the chat's last turn.
+
+    `photo_ids` are the photos the user attached, already in the library (POST /photos)."""
+    message = HumanMessage(content, id=str(uuid4()))
+    turn: dict[str, Any] = {"messages": [message], "coordinator_agent": {}, "found_photo_ids": []}
+    photos = rag.get_photos(photo_ids) if photo_ids else {}
+    # An id that isn't in the library is dropped.
+    attached = [photos[i] for i in photo_ids or [] if i in photos]
+    if attached:
+        ids = [photo["id"] for photo in attached]
+        # A separate message, so the chat history shows the user's message as they typed it:
+        # get_messages leaves this one out.
+        turn["messages"].append(attached_photos_note(attached))
+        # Filed under the user's message, so it comes back with its photos when the chat is
+        # reloaded.
+        turn["photo_ids"] = {message.id: ids}
+        # And counted as found, so the answer's gallery shows what was attached.
+        turn["found_photo_ids"] = ids
+    return turn
 
 
 def to_dict(message: Any, photo_ids: dict[str, list[int]]) -> dict[str, Any]:
@@ -121,11 +150,11 @@ def to_dict(message: Any, photo_ids: dict[str, list[int]]) -> dict[str, Any]:
 
 
 async def send_message(
-    graph: CompiledStateGraph[Any], chat_id: Any, content: str
+    graph: CompiledStateGraph[Any], chat_id: Any, content: str, photo_ids: list[int] | None = None
 ) -> dict[str, Any]:
     """Run one turn. The checkpointer loads the chat's earlier messages and saves the new ones."""
     with tracing.chat_turn(settings, chat_id, content) as turn:
-        state = await graph.ainvoke(new_turn(content), run_config(chat_id, turn))
+        state = await graph.ainvoke(new_turn(content, photo_ids), run_config(chat_id, turn))
         reply = to_dict(state["messages"][-1], state["photo_ids"])
         turn.set_output(reply["content"])
     return reply
@@ -164,7 +193,7 @@ def to_events(node: str, changes: dict[str, Any]) -> Iterator[dict[str, Any]]:
 
 
 async def stream_message(
-    graph: CompiledStateGraph[Any], chat_id: Any, content: str
+    graph: CompiledStateGraph[Any], chat_id: Any, content: str, photo_ids: list[int] | None = None
 ) -> AsyncIterator[dict[str, Any]]:
     """Run one turn like send_message, but yield events as each node finishes.
 
@@ -172,7 +201,7 @@ async def stream_message(
     """
     with tracing.chat_turn(settings, chat_id, content) as turn:
         async for update in graph.astream(
-            new_turn(content), run_config(chat_id, turn), stream_mode="updates"
+            new_turn(content, photo_ids), run_config(chat_id, turn), stream_mode="updates"
         ):
             for node, changes in update.items():
                 for event in to_events(node, changes):
@@ -189,6 +218,7 @@ async def get_messages(graph: CompiledStateGraph[Any], chat_id: Any) -> list[dic
     return [
         to_dict(message, photo_ids)
         for message in state.get("messages", [])
-        # Every final answer has an entry in photo_ids, even when it cites no photos.
+        # Every final answer has an entry in photo_ids, even when it cites no photos. So does a
+        # user message that had photos attached.
         if isinstance(message, HumanMessage) or message.id in photo_ids
     ]

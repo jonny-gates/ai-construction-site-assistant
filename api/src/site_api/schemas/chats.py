@@ -26,6 +26,8 @@ class HealthOut(BaseModel):
 
 class MessageIn(BaseModel):
     content: str
+    # Photos attached to the message, already uploaded with POST /photos.
+    photo_ids: list[int] = []
 
 
 class Photo(BaseModel):

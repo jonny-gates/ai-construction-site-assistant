@@ -5,6 +5,7 @@ import streamlit as st
 from site_ui.api_client import ApiClient, ApiError, Message, Photo
 
 HISTORY_HEIGHT = 560
+PHOTO_TYPES = ["jpg", "jpeg", "png", "heic", "webp"]  # what the chat box lets you attach
 
 
 def latest_photos(messages: list[Message]) -> list[Photo]:
@@ -51,15 +52,20 @@ def _render_message(client: ApiClient, message: Message) -> None:
     # Text only: a message's photos are shown in the gallery panel, not here.
     with st.chat_message(message.role):
         st.markdown(message.content)
+        if message.role == "user" and message.photos:
+            count = len(message.photos)
+            st.caption(f"📎 {count} photo{'s' if count > 1 else ''} attached")
         _render_feedback(client, message)
 
 
-def _stream_reply(client: ApiClient, chat_id: str, prompt: str) -> Message | None:
+def _stream_reply(
+    client: ApiClient, chat_id: str, prompt: str, photo_ids: list[int]
+) -> Message | None:
     """Show each agent step in a status box as it streams in, then the answer below it.
     Returns the answer, or None if the turn failed."""
     status = st.status("Thinking…", expanded=True)
     reply = None
-    for event in client.stream_message(chat_id, prompt):
+    for event in client.stream_message(chat_id, prompt, photo_ids):
         match event["type"]:
             case "step":
                 status.write(event["text"])
@@ -87,12 +93,30 @@ def render_chat(client: ApiClient, messages: list[Message]) -> None:
         for message in messages:
             _render_message(client, message)
 
-    prompt = st.chat_input("Ask about tasks, records or site photos", disabled=chat_id is None)
+    # With accept_file, what comes back has the typed text and the attached files, either of
+    # which can be empty.
+    prompt = st.chat_input(
+        "Ask about tasks, records or site photos",
+        disabled=chat_id is None,
+        accept_file="multiple",
+        file_type=PHOTO_TYPES,
+    )
     if prompt:
+        text = prompt.text or "Here are some photos."
         with history:
-            _render_message(client, Message(role="user", content=prompt))
+            photos: list[Photo] = []
+            if prompt.files:
+                try:
+                    with st.spinner("Adding photos to the library…"):
+                        photos = client.upload_photos(
+                            [(file.name, file.getvalue()) for file in prompt.files]
+                        )
+                except ApiError as exc:
+                    st.error(f"Couldn't add the photos, so the message wasn't sent: {exc}")
+                    return
+            _render_message(client, Message(role="user", content=text, photos=photos))
             with st.chat_message("assistant"):
-                reply = _stream_reply(client, chat_id, prompt)
+                reply = _stream_reply(client, chat_id, text, [photo.id for photo in photos])
         # Rerun only when the answer changes what the gallery shows: the rerun reloads the chat
         # from the API and lays the page out again with the new photos. Otherwise there is no
         # rerun, so the status box stays on screen until the next one.

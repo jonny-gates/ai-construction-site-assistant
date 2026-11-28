@@ -43,7 +43,7 @@ async def list_messages(chat_id: uuid.UUID, request: Request) -> list[MessageOut
 
 @router.post("/{chat_id}/messages", response_model=MessageOut)
 async def send_message(chat_id: uuid.UUID, body: MessageIn, request: Request) -> MessageOut:
-    reply = await agent.send_message(request.app.state.graph, chat_id, body.content)
+    reply = await agent.send_message(request.app.state.graph, chat_id, body.content, body.photo_ids)
     return MessageOut.model_validate(reply)
 
 
@@ -55,7 +55,9 @@ async def stream_message(
 ) -> StreamingResponse:
     async def events() -> AsyncIterator[str]:
         try:
-            async for event in agent.stream_message(request.app.state.graph, chat_id, body.content):
+            async for event in agent.stream_message(
+                request.app.state.graph, chat_id, body.content, body.photo_ids
+            ):
                 yield f"data: {json.dumps(event)}\n\n"
         except Exception as exc:  # the 200 has already gone out, so report the error in the stream
             yield f"data: {json.dumps({'type': 'error', 'detail': str(exc)})}\n\n"

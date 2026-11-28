@@ -94,6 +94,7 @@ class RecordRepository:
         short_description: str,
         description: str | None = None,
         meta_data: Mapping[str, Any] | None = None,
+        photo_ids: Sequence[int] = (),
     ) -> Record:
         record = Record(
             date=date,
@@ -101,6 +102,7 @@ class RecordRepository:
             short_description=short_description,
             description=description,
             meta_data=dict(meta_data or {}),
+            photo_ids=list(photo_ids),
         )
         self._session.add(record)
         await self._session.flush()
@@ -110,7 +112,7 @@ class RecordRepository:
     async def update(self, record_id: uuid.UUID, changes: Mapping[str, Any]) -> Record | None:
         """Set the given fields; returns None if there is no such record.
 
-        meta_data is replaced as a whole, not merged.
+        meta_data and photo_ids are each replaced as a whole, not merged.
         """
         record = await self._session.get(Record, record_id)
         if record is None:

@@ -36,11 +36,13 @@ class State(BaseModel):
     # The whole conversation: the user's messages, the agents' tool calls and answers, and the
     # coordinator's final answers. add_messages appends new messages and gives each one an id.
     messages: Annotated[list[Any], add_messages] = []
-    # Photo ids each final answer cites, keyed by that answer's message id. Kept in the state so
-    # the photos come back when the chat is reloaded. operator.or_ merges in each new entry.
+    # Photo ids each final answer cites, keyed by that answer's message id. A user message that
+    # had photos attached has an entry too. Kept in the state so the photos come back when the
+    # chat is reloaded. operator.or_ merges in each new entry.
     photo_ids: Annotated[dict[str, list[int]], operator.or_] = {}
-    # Photo ids the photos agent has handed back so far this turn. The coordinator files them
-    # under its final answer in photo_ids. Cleared at the start of every turn.
+    # Photo ids gathered so far this turn: the ones the user attached, then the ones the records
+    # and photos agents hand back. The coordinator files them under its final answer in
+    # photo_ids. Reset at the start of every turn.
     found_photo_ids: list[int] = []
     coordinator_agent: CoordinatorProperties = CoordinatorProperties()
     tasks_agent: AgentProperties = AgentProperties()

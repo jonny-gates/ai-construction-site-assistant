@@ -14,7 +14,7 @@ from site_api.agent.graph import workflow
 from site_api.config import get_settings
 from site_api.db.session import make_engine, make_session_factory
 from site_api.llm.tracing import init_langfuse
-from site_api.routers import chats, feedback, health, records, tasks
+from site_api.routers import chats, feedback, health, photos, records, tasks
 
 log = logging.getLogger(__name__)
 
@@ -53,9 +53,12 @@ def create_app() -> FastAPI:
     app.include_router(feedback.router)
     app.include_router(tasks.router)
     app.include_router(records.router)
+    # Before the mount below: both are at /photos, and the first match wins. The router takes
+    # the upload (POST /photos); everything else falls through to the files.
+    app.include_router(photos.router)
     # Site photos, e.g. /photos/B1080_Stairs/55_3618294009.jpg, read from the photos Docker
-    # volume (filled by `make seed`). check_dir=False because the tests build the app on
-    # machines without that folder.
+    # volume (filled by `make seed`, added to by uploads). check_dir=False because the tests
+    # build the app on machines without that folder.
     app.mount(
         "/photos",
         StaticFiles(directory=get_settings().photos_dir, check_dir=False),

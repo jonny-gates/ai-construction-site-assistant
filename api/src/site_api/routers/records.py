@@ -35,6 +35,7 @@ async def create_record(body: RecordCreate, repo: RecordRepo) -> RecordOut:
         short_description=body.short_description,
         description=body.description,
         meta_data=body.meta_data,
+        photo_ids=body.photo_ids,
     )
     return RecordOut.model_validate(record)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from langchain_anthropic import ChatAnthropic
+from langchain_openai import ChatOpenAI
 from openai import OpenAI
 from pydantic import SecretStr
 
@@ -17,6 +18,22 @@ def fast_model(settings: Settings, max_tokens: int = 1024) -> ChatAnthropic:
         max_tokens=max_tokens,
         timeout=60,
         stop=None,
+    )
+
+
+def vision_model(settings: Settings) -> ChatOpenAI:
+    """Model that looks at an uploaded photo and describes it.
+
+    This is MODEL_CHAT, not MODEL_VISION: it is the model that described the seed photos, so new
+    descriptions read like the ones already in the library, and it needs no key beyond the one
+    the agents already use.
+    """
+    return ChatOpenAI(
+        model=settings.model_chat,
+        api_key=SecretStr(settings.openai_api_key),
+        reasoning_effort="none",
+        use_responses_api=True,
+        timeout=60,
     )
 
 

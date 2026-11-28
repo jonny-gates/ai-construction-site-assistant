@@ -15,6 +15,7 @@ from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -120,6 +121,11 @@ class Record(Base):
     # because SQLAlchemy reserves `metadata` on models.
     meta_data: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    # The library photos attached as evidence, as construction_photos ids. Not a foreign key:
+    # that table is built by a notebook, outside these models and Alembic.
+    photo_ids: Mapped[list[int]] = mapped_column(
+        ARRAY(BigInteger), nullable=False, default=list, server_default=text("'{}'::bigint[]")
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

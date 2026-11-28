@@ -32,12 +32,13 @@ def db() -> psycopg.Connection:
     return psycopg.connect(settings.psycopg_dsn, autocommit=True)
 
 
-def embed(text: str) -> list[float]:
-    """Turn text into a vector with the same model the photos were embedded with."""
+def embed(text: str, name: str = "embed-search-query") -> list[float]:
+    """Turn text into a vector with the same model the photos were embedded with. `name` is what
+    the call is recorded as in Langfuse."""
     # Recorded by hand rather than with the langfuse.openai client: importing that client patches
     # the OpenAI SDK for the whole process, which would record the chat model's calls twice.
     with get_client().start_as_current_observation(
-        as_type="embedding", name="embed-search-query", model=settings.model_embedding, input=text
+        as_type="embedding", name=name, model=settings.model_embedding, input=text
     ) as observation:
         response = openai_client.embeddings.create(model=settings.model_embedding, input=text)
         observation.update(usage_details={"input": response.usage.prompt_tokens})

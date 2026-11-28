@@ -68,13 +68,33 @@ class ApiClient:
         data = self._request("GET", f"/chats/{chat_id}/messages")
         return [Message.model_validate(item) for item in data]
 
-    def stream_message(self, chat_id: str, content: str) -> Iterator[dict[str, Any]]:
+    def upload_photos(self, files: list[tuple[str, bytes]]) -> list[Photo]:
+        """Add photos, given as (file name, contents), to the photo library. The API describes
+        each one so it can be searched for, which takes a few seconds a photo."""
+        try:
+            response = self._http.post(
+                "/photos", files=[("files", file) for file in files], timeout=120
+            )
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            raise ApiError(f"POST /photos failed: {exc.response.status_code}") from exc
+        except httpx.HTTPError as exc:
+            raise ApiError(f"API unreachable: {exc}") from exc
+        return [Photo.model_validate(item) for item in response.json()]
+
+    def stream_message(
+        self, chat_id: str, content: str, photo_ids: list[int] | None = None
+    ) -> Iterator[dict[str, Any]]:
         """Send one message (the API remembers the rest of the chat) and yield the agent's
-        events as they arrive: a step for each thing it does, then final_answer (or error)."""
+        events as they arrive: a step for each thing it does, then final_answer (or error).
+        `photo_ids` are the photos attached to the message, from upload_photos."""
+        payload: dict[str, Any] = {"content": content}
+        if photo_ids:
+            payload["photo_ids"] = photo_ids
         # With a stream, the timeout is the longest wait between chunks, not for the whole
         # reply. A model call plus a rerank can still take a while, so allow more than 10s.
         with self._http.stream(
-            "POST", f"/chats/{chat_id}/messages/stream", json={"content": content}, timeout=120
+            "POST", f"/chats/{chat_id}/messages/stream", json=payload, timeout=120
         ) as response:
             response.raise_for_status()
             for line in response.iter_lines():

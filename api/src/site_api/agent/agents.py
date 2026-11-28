@@ -85,6 +85,15 @@ class FinalAgentResponse(BaseModel):
     answer: str = Field(description="Answer to the request")
 
 
+class FinalRecordsAgentResponse(FinalAgentResponse):
+    """Call this tool when the final answer is possible using available information."""
+
+    photo_ids: list[int] = Field(
+        description="IDs of the photos attached to the records in your answer, as listed on "
+        "each record. Empty if they have none."
+    )
+
+
 class FinalPhotosAgentResponse(FinalAgentResponse):
     """Call this tool when the final answer is possible using available information."""
 
@@ -208,22 +217,28 @@ async def records_agent(state: State) -> dict[str, Any]:
     system = prompt.compile(today=today(), task=state.coordinator_agent.task)
     out_of_rounds = state.records_agent.iteration >= MAX_TOOL_ROUNDS
     llm_with_tools = llm.bind_tools(
-        [*record_tools, FinalAgentResponse],
-        tool_choice="FinalAgentResponse" if out_of_rounds else "any",
+        [*record_tools, FinalRecordsAgentResponse],
+        tool_choice="FinalRecordsAgentResponse" if out_of_rounds else "any",
     )
     with propagate_attributes(prompt=prompt):
         response = await llm_with_tools.ainvoke([SystemMessage(system), *state.messages])
 
     final = next(
-        (call for call in response.tool_calls if call["name"] == "FinalAgentResponse"), None
+        (call for call in response.tool_calls if call["name"] == "FinalRecordsAgentResponse"), None
     )
-    return {
+    update: dict[str, Any] = {
         "messages": [AIMessage(content=final["args"]["answer"]) if final else response],
         "records_agent": {
             "iteration": state.records_agent.iteration + 1,
             "final_answer": final is not None,
         },
     }
+    if final:
+        # The records' evidence photos go in the answer's gallery, the same way the photos
+        # agent's finds do below.
+        found = [*state.found_photo_ids, *final["args"]["photo_ids"]]
+        update["found_photo_ids"] = list(dict.fromkeys(found))
+    return update
 
 
 ### Photos agent

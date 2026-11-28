@@ -79,6 +79,8 @@ def describe_record(record: Record) -> str:
         text += f"\n  Details: {record.description}"
     if record.meta_data:
         text += f"\n  Data: {json.dumps(record.meta_data)}"
+    if record.photo_ids:
+        text += f"\n  Photos: {', '.join(str(photo_id) for photo_id in record.photo_ids)}"
     return text
 
 
@@ -89,6 +91,7 @@ async def create_record(
     description: str | None = None,
     date: dt.date | None = None,
     meta_data: dict[str, Any] | None = None,
+    photo_ids: list[int] | None = None,
 ) -> str:
     """Log something that happened on site. Returns the new record, including its ID.
 
@@ -104,6 +107,8 @@ async def create_record(
             {"quantity": 42.5, "unit": "m3"} for progress, {"trade": "groundworks",
             "people": 6, "hours": 48} for people_hours, or {"hours_lost": 3, "cause": "rain"}
             for a delay. Only include values the user actually stated.
+        photo_ids: The IDs of the photos the user attached as evidence for this entry, e.g.
+            [431, 432]. Leave it out if they attached none.
     """
     async with sessions.begin() as session:
         record = await RecordRepository(session).create(
@@ -112,6 +117,7 @@ async def create_record(
             short_description=short_description,
             description=description,
             meta_data=meta_data,
+            photo_ids=photo_ids or (),
         )
         return "Created " + describe_record(record)
 
@@ -132,6 +138,7 @@ async def update_record(
     description: str | None = None,
     date: dt.date | None = None,
     meta_data: dict[str, Any] | None = None,
+    photo_ids: list[int] | None = None,
 ) -> str:
     """Correct a site record. Only the fields you pass are changed.
 
@@ -143,6 +150,8 @@ async def update_record(
         date: The new day it happened, as YYYY-MM-DD.
         meta_data: The new structured details. This replaces the old ones entirely, so
             include any existing keys you want to keep.
+        photo_ids: The new list of evidence photo IDs. This replaces the old list entirely,
+            so include any existing photos you want to keep.
     """
     fields = {
         "type": type,
@@ -150,6 +159,7 @@ async def update_record(
         "description": description,
         "date": date,
         "meta_data": meta_data,
+        "photo_ids": photo_ids,
     }
     changes: dict[str, Any] = {name: value for name, value in fields.items() if value is not None}
     if changes.get("description") == "":
