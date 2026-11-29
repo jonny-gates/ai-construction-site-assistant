@@ -78,6 +78,10 @@ class ApiClient:
         payload = {"title": title} if title else {}
         return ChatSummary.model_validate(self._request("POST", "/chats", json=payload))
 
+    def delete_chat(self, chat_id: str) -> None:
+        """Delete a chat and its messages for good."""
+        self._request("DELETE", f"/chats/{chat_id}")
+
     def list_messages(self, chat_id: str) -> list[Message]:
         data = self._request("GET", f"/chats/{chat_id}/messages")
         return [Message.model_validate(item) for item in data]
@@ -135,4 +139,6 @@ class ApiClient:
             raise ApiError(f"{method} {path} failed: {exc.response.status_code}") from exc
         except httpx.HTTPError as exc:
             raise ApiError(f"API unreachable: {exc}") from exc
+        if response.status_code == httpx.codes.NO_CONTENT:
+            return None
         return response.json()

@@ -47,6 +47,27 @@ def test_create_chat_posts_title() -> None:
     assert chat.title == "Level 2 slab"
 
 
+def test_delete_chat_sends_delete() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "DELETE"
+        assert request.url.path == "/chats/abc"
+        return httpx.Response(204)
+
+    assert _client(handler).delete_chat("abc") is None
+
+
+def test_delete_missing_chat_raises_api_error() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"detail": "Chat not found"})
+
+    try:
+        _client(handler).delete_chat("abc")
+    except ApiError as exc:
+        assert "404" in str(exc)
+    else:
+        raise AssertionError("expected ApiError")
+
+
 def test_health_accepts_503_body() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(503, json={"status": "degraded", "database": False, "pgvector": None})

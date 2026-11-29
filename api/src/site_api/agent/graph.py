@@ -18,6 +18,7 @@ from uuid import UUID, uuid4
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
@@ -231,6 +232,12 @@ async def stream_message(
                     if event["type"] == "final_answer":
                         turn.set_output(event["message"]["content"])
                     yield event
+
+
+async def delete_messages(graph: CompiledStateGraph[Any], chat_id: Any) -> None:
+    """Forget the chat: drop everything the checkpointer saved under its thread id."""
+    if isinstance(graph.checkpointer, BaseCheckpointSaver):
+        await graph.checkpointer.adelete_thread(str(chat_id))
 
 
 async def get_messages(graph: CompiledStateGraph[Any], chat_id: Any) -> list[dict[str, Any]]:
