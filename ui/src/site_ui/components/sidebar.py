@@ -10,6 +10,27 @@ def _cached_chats(_client: ApiClient) -> list[ChatSummary]:
     return _client.list_chats()
 
 
+@st.dialog("Delete chat?")
+def _confirm_delete(client: ApiClient, chat: ChatSummary) -> None:
+    """Asked first, so one stray click on the bin can't lose a chat."""
+    st.write(f"**{chat.title}** and its messages will be deleted. This can't be undone.")
+    st.caption("Records and tasks it created stay in the site log.")
+    cancel_col, delete_col = st.columns(2)
+    if cancel_col.button("Cancel", use_container_width=True):
+        st.rerun()
+    if delete_col.button("Delete", type="primary", use_container_width=True):
+        try:
+            client.delete_chat(chat.id)
+        except ApiError as exc:
+            st.error(str(exc))
+            return
+        if st.session_state["chat_id"] == chat.id:
+            st.session_state["chat_id"] = None
+            st.session_state["panel"] = None
+        _cached_chats.clear()
+        st.rerun()
+
+
 def render_sidebar(client: ApiClient) -> None:
     with st.sidebar:
         st.title("Site Assistant")
@@ -36,15 +57,27 @@ def render_sidebar(client: ApiClient) -> None:
         for chat in chats:
             is_active = chat.id == st.session_state["chat_id"]
             label = f"{chat.title}\n\n{chat.updated_at:%a %d %b %H:%M}"
-            if st.button(
-                label,
-                key=f"chat-{chat.id}",
-                type="secondary" if not is_active else "primary",
-                use_container_width=True,
+            # Not wrap=False: that gives each column a 128px minimum, so the bin takes half the
+            # sidebar. The cost is that on a phone the bin sits under its chat, not beside it.
+            open_col, delete_col = st.columns([6, 1], gap="xxsmall", vertical_alignment="center")
+            with open_col:
+                if st.button(
+                    label,
+                    key=f"chat-{chat.id}",
+                    type="secondary" if not is_active else "primary",
+                    use_container_width=True,
+                ):
+                    st.session_state["chat_id"] = chat.id
+                    st.session_state["panel"] = None
+                    st.rerun()
+            if delete_col.button(
+                "",
+                key=f"delete-{chat.id}",
+                icon=":material/delete:",
+                type="tertiary",
+                help="Delete chat",
             ):
-                st.session_state["chat_id"] = chat.id
-                st.session_state["panel"] = None
-                st.rerun()
+                _confirm_delete(client, chat)
 
         with st.expander("Developer"):
             try:

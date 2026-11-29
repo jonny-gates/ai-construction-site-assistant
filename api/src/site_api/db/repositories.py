@@ -47,6 +47,16 @@ class ChatRepository:
         await self._session.refresh(chat)
         return chat
 
+    async def delete(self, chat_id: uuid.UUID) -> bool:
+        """Delete the chat (its media rows go with it, by cascade); returns False if there is
+        no such chat. Its messages are in the checkpointer, so the caller clears those too."""
+        chat = await self._session.get(Chat, chat_id)
+        if chat is None:
+            return False
+        await self._session.delete(chat)
+        await self._session.flush()
+        return True
+
 
 class TaskRepository:
     def __init__(self, session: AsyncSession) -> None:

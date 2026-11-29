@@ -5,7 +5,7 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,6 +32,16 @@ async def list_chats(repo: ChatRepo) -> list[ChatOut]:
 @router.post("", response_model=ChatOut, status_code=status.HTTP_201_CREATED)
 async def create_chat(body: ChatCreate, repo: ChatRepo) -> ChatOut:
     return ChatOut.model_validate(await repo.create(body.title))
+
+
+# Deletes for good: the chat, its media rows and its messages. Site records and tasks the chat
+# created aren't tied to it, so they stay. The row goes first: if clearing the messages fails,
+# the request errors and the row's delete is rolled back, so the chat is still listed.
+@router.delete("/{chat_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_chat(chat_id: uuid.UUID, repo: ChatRepo, request: Request) -> None:
+    if not await repo.delete(chat_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+    await agent.delete_messages(request.app.state.graph, chat_id)
 
 
 # A chat's messages live in the LangGraph checkpointer under the chat's id, not in our own tables.
