@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from site_api.db.models import Chat, Record, RecordType, Task
+from site_api.db.models import DEFAULT_CHAT_TITLE, Chat, Record, RecordType, Task
 
 
 @dataclass(frozen=True)
@@ -41,11 +41,21 @@ class ChatRepository:
         return (await self._session.execute(stmt)).scalars().all()
 
     async def create(self, title: str | None = None) -> Chat:
-        chat = Chat(title=title or "New chat")
+        chat = Chat(title=title or DEFAULT_CHAT_TITLE)
         self._session.add(chat)
         await self._session.flush()
         await self._session.refresh(chat)
         return chat
+
+    async def set_generated_title(self, chat_id: uuid.UUID, title: str) -> bool:
+        """Name a chat that hasn't got a name yet. Returns False, and changes nothing, if there
+        is no such chat or it already has one: a title the client chose is never replaced."""
+        chat = await self._session.get(Chat, chat_id)
+        if chat is None or chat.title != DEFAULT_CHAT_TITLE:
+            return False
+        chat.title = title
+        await self._session.flush()
+        return True
 
     async def delete(self, chat_id: uuid.UUID) -> bool:
         """Delete the chat (its media rows go with it, by cascade); returns False if there is
