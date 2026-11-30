@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import streamlit as st
+from streamlit.navigation.page import StreamlitPage
 
 from site_ui.api_client import ApiClient, ApiError, ChatSummary
 
@@ -31,9 +32,22 @@ def _confirm_delete(client: ApiClient, chat: ChatSummary) -> None:
         st.rerun()
 
 
-def render_sidebar(client: ApiClient) -> None:
+def _tasks_label(client: ApiClient) -> str:
+    """ "Tasks (3)" while there are open tasks, so the count shows from every page."""
+    try:
+        open_count = sum(not task.completed for task in client.list_tasks())
+    except ApiError:
+        return "Tasks"
+    return f"Tasks ({open_count})" if open_count else "Tasks"
+
+
+def render_sidebar(client: ApiClient, chat_page: StreamlitPage, tasks_page: StreamlitPage) -> None:
+    """Drawn on every page: the page links, then the chats. Picking a chat opens the Chat page."""
     with st.sidebar:
         st.title("Site Assistant")
+
+        st.page_link(chat_page)
+        st.page_link(tasks_page, label=_tasks_label(client))
 
         if st.button("New chat", type="primary", use_container_width=True):
             try:
@@ -44,7 +58,7 @@ def render_sidebar(client: ApiClient) -> None:
                 st.session_state["chat_id"] = chat.id
                 st.session_state["panel"] = None
                 _cached_chats.clear()
-                st.rerun()
+                st.switch_page(chat_page)
 
         try:
             chats = _cached_chats(client)
@@ -69,7 +83,7 @@ def render_sidebar(client: ApiClient) -> None:
                 ):
                     st.session_state["chat_id"] = chat.id
                     st.session_state["panel"] = None
-                    st.rerun()
+                    st.switch_page(chat_page)
             if delete_col.button(
                 "",
                 key=f"delete-{chat.id}",

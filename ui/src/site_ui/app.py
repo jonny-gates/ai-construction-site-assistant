@@ -1,23 +1,18 @@
-"""Entry point: three-panel layout and panel state.
+"""Entry point: the frame every page shares, and the navigation between pages.
 
-Left: chats (st.sidebar). Middle: the active chat. Right: the records and photos
-behind the latest answer (as tabs when there are both) and the action panel,
-rendered as a second column only while there is something to show or review.
+The sidebar (page links, then chats) is drawn on every page. The main area is whichever page
+is current: Chat at /, Tasks at /tasks.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import streamlit as st
 
 from site_ui.api_client import ApiClient
-from site_ui.components.action_panel import render_action_panel
-from site_ui.components.chat import latest_photos, latest_records, render_chat
-from site_ui.components.gallery import render_gallery
-from site_ui.components.records import render_records
 from site_ui.components.sidebar import render_sidebar
 from site_ui.config import get_settings
+from site_ui.views.chat import render_chat_page
+from site_ui.views.tasks import render_tasks_page
 
 
 @st.cache_resource
@@ -31,50 +26,25 @@ def init_state() -> None:
     st.session_state.setdefault("panel", None)
 
 
-def render_panels(panels: dict[str, Callable[[], None]]) -> None:
-    """Draw the panels, given as {title: function that draws it}. One panel gets its title as a
-    heading; several become tabs, opening on the first."""
-    if len(panels) == 1:
-        ((title, render),) = panels.items()
-        st.subheader(title)
-        render()
-    elif panels:
-        for tab, render in zip(st.tabs(list(panels)), panels.values(), strict=True):
-            with tab:
-                render()
-
-
 def main() -> None:
     st.set_page_config(page_title="Site Assistant", page_icon="🏗️", layout="wide")
     init_state()
     client = get_client()
 
-    render_sidebar(client)
+    # Named functions, not lambdas: a page's URL comes from its function's name.
+    def chat() -> None:
+        render_chat_page(client)
 
-    # The API keeps each chat (in the LangGraph checkpointer), so every rerun reloads it. The
-    # panels are worked out from the same messages, so they always match the chat's saved state.
-    chat_id = st.session_state["chat_id"]
-    messages = client.list_messages(chat_id) if chat_id else []
-    records = latest_records(messages)
-    photos = latest_photos(messages)
+    def tasks() -> None:
+        render_tasks_page(client)
 
-    # Records first: an answer about records brings their evidence photos along with it.
-    panels: dict[str, Callable[[], None]] = {}
-    if records:
-        panels[f"Records ({len(records)})"] = lambda: render_records(records)
-    if photos:
-        panels[f"Photos ({len(photos)})"] = lambda: render_gallery(client, photos)
+    chat_page = st.Page(chat, title="Chat", icon=":material/chat:", default=True)
+    tasks_page = st.Page(tasks, title="Tasks", icon=":material/checklist:")
+    # Hidden, because the sidebar draws its own page links, under the app's title.
+    page = st.navigation([chat_page, tasks_page], position="hidden")
 
-    if panels or st.session_state["panel"] is not None:
-        chat_col, panel_col = st.columns([3, 2], gap="medium")
-        with chat_col:
-            render_chat(client, messages)
-        with panel_col:
-            render_panels(panels)
-            if st.session_state["panel"] is not None:
-                render_action_panel()
-    else:
-        render_chat(client, messages)
+    render_sidebar(client, chat_page, tasks_page)
+    page.run()
 
 
 main()

@@ -43,6 +43,16 @@ class Record(BaseModel):
     photo_ids: list[int] = []
 
 
+class Task(BaseModel):
+    """A to-do item."""
+
+    id: str
+    description: str
+    completed: bool
+    due_at: datetime | None = None
+    created_at: datetime
+
+
 class Message(BaseModel):
     role: str
     content: str
@@ -127,6 +137,22 @@ class ApiClient:
             "/feedback",
             json={"trace_id": trace_id, "positive": positive, "comment": comment},
         )
+
+    def list_tasks(self) -> list[Task]:
+        """Every task: open ones first, soonest due first."""
+        data = self._request("GET", "/tasks")
+        if not isinstance(data, list):
+            raise ApiError("GET /tasks returned a non-list body")
+        return [Task.model_validate(item) for item in data]
+
+    def create_task(self, description: str, due_at: datetime | None = None) -> Task:
+        payload = {"description": description, "due_at": due_at.isoformat() if due_at else None}
+        return Task.model_validate(self._request("POST", "/tasks", json=payload))
+
+    def set_task_completed(self, task_id: str, completed: bool) -> Task:
+        """Tick a task off, or untick it to reopen it."""
+        payload = {"completed": completed}
+        return Task.model_validate(self._request("PATCH", f"/tasks/{task_id}", json=payload))
 
     def photo(self, image_file: str) -> bytes:
         return self._http.get(f"/photos/{image_file}").content
