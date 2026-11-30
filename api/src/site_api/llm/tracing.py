@@ -55,12 +55,17 @@ class ChatTurn:
 
 
 @contextmanager
-def chat_turn(settings: Settings, chat_id: Any, user_message: str) -> Iterator[ChatTurn]:
+def chat_turn(
+    settings: Settings, chat_id: Any, user_message: str, trace_name: str = CHAT_TURN_TRACE_NAME
+) -> Iterator[ChatTurn]:
     """Trace one chat turn: one trace per turn, one Langfuse session per chat.
 
     Everything that runs inside the block joins the same trace and session, including the steps
     LangChain doesn't see (photo search, embedding, reranking). The trace shows the user's message
     as its input and, once set_output is called, the reply as its output.
+
+    `trace_name` is for work on a chat that isn't the answer itself (naming the chat): it gets a
+    trace of its own in the same session, so the answer's trace holds only the answer.
 
     When Langfuse is not configured the block runs untraced.
     """
@@ -68,10 +73,8 @@ def chat_turn(settings: Settings, chat_id: Any, user_message: str) -> Iterator[C
         yield ChatTurn()
         return
     with (
-        propagate_attributes(session_id=str(chat_id), trace_name=CHAT_TURN_TRACE_NAME),
-        get_client().start_as_current_observation(
-            name=CHAT_TURN_TRACE_NAME, input=user_message
-        ) as span,
+        propagate_attributes(session_id=str(chat_id), trace_name=trace_name),
+        get_client().start_as_current_observation(name=trace_name, input=user_message) as span,
     ):
         yield ChatTurn(callbacks=[langchain_handler()], span=span)
 

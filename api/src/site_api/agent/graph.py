@@ -12,6 +12,7 @@ the photos and records each answer cites) is saved under the chat's id, which La
 thread id.
 """
 
+import asyncio
 from collections.abc import AsyncIterator, Mapping
 from typing import Any
 from uuid import UUID, uuid4
@@ -23,7 +24,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 
-from site_api import rag
+from site_api import rag, titles
 from site_api.agent.agents import coordinator_agent, photos_agent, records_agent, tasks_agent
 from site_api.agent.state import State
 from site_api.agent.tools import photo_tools, record_tools, sessions, task_tools
@@ -173,10 +174,36 @@ async def to_dict(message: Any, state: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+# The chats being named right now. asyncio keeps only a weak reference to a task, so one that
+# nothing else holds could be garbage-collected before it finishes.
+naming: set[asyncio.Task[str | None]] = set()
+
+
+async def start_naming(
+    graph: CompiledStateGraph[Any], chat_id: Any, content: str
+) -> asyncio.Task[str | None] | None:
+    """On a chat's first message, start naming the chat from it (see titles.py) and return the
+    task, whose result is the name or None. Returns None for any later message.
+
+    The task runs alongside the turn, so the answer doesn't wait for it. Call this before the
+    turn starts: the turn saves the message, after which it no longer looks like the first, and
+    a task started inside tracing.chat_turn would join the answer's trace.
+    """
+    state = (await graph.aget_state(thread(chat_id))).values
+    if state.get("messages"):
+        return None
+    task = asyncio.create_task(titles.name_chat(chat_id, content))
+    naming.add(task)
+    task.add_done_callback(naming.discard)
+    return task
+
+
 async def send_message(
     graph: CompiledStateGraph[Any], chat_id: Any, content: str, photo_ids: list[int] | None = None
 ) -> dict[str, Any]:
     """Run one turn. The checkpointer loads the chat's earlier messages and saves the new ones."""
+    # Not waited for: the reply has nowhere to put the name, and name_chat saves it itself.
+    await start_naming(graph, chat_id, content)
     with tracing.chat_turn(settings, chat_id, content) as turn:
         state = await graph.ainvoke(new_turn(content, photo_ids), run_config(chat_id, turn))
         reply = await to_dict(state["messages"][-1], state)
@@ -222,7 +249,10 @@ async def stream_message(
     """Run one turn like send_message, but yield events as each node finishes.
 
     stream_mode="updates" gives {node_name: what_that_node_returned} after every step.
+
+    A chat's first turn ends with one more event, `title`, once the chat has been named.
     """
+    naming_task = await start_naming(graph, chat_id, content)
     with tracing.chat_turn(settings, chat_id, content) as turn:
         async for update in graph.astream(
             new_turn(content, photo_ids), run_config(chat_id, turn), stream_mode="updates"
@@ -232,6 +262,10 @@ async def stream_message(
                     if event["type"] == "final_answer":
                         turn.set_output(event["message"]["content"])
                     yield event
+    # The name is nearly always ready by now, since the agents take far longer than naming does.
+    # shield: if the client hangs up while we wait, naming carries on and the name is still saved.
+    if naming_task is not None and (title := await asyncio.shield(naming_task)):
+        yield {"type": "title", "title": title}
 
 
 async def delete_messages(graph: CompiledStateGraph[Any], chat_id: Any) -> None:

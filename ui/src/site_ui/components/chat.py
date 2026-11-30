@@ -3,6 +3,7 @@ from __future__ import annotations
 import streamlit as st
 
 from site_ui.api_client import ApiClient, ApiError, Message, Photo, Record
+from site_ui.components.sidebar import refresh_chats
 
 HISTORY_HEIGHT = 560
 PHOTO_TYPES = ["jpg", "jpeg", "png", "heic", "webp"]  # what the chat box lets you attach
@@ -66,11 +67,12 @@ def _render_message(client: ApiClient, message: Message) -> None:
 
 def _stream_reply(
     client: ApiClient, chat_id: str, prompt: str, photo_ids: list[int]
-) -> Message | None:
+) -> tuple[Message | None, bool]:
     """Show each agent step in a status box as it streams in, then the answer below it.
-    Returns the answer, or None if the turn failed."""
+    Returns the answer (None if the turn failed), and whether the chat was given a name."""
     status = st.status("Thinking…", expanded=True)
     reply = None
+    named = False
     for event in client.stream_message(chat_id, prompt, photo_ids):
         match event["type"]:
             case "step":
@@ -83,7 +85,9 @@ def _stream_reply(
             case "error":
                 status.update(label="Something went wrong", state="error")
                 st.error(event["detail"])
-    return reply
+            case "title":  # the chat's first message: the API has named the chat after it
+                named = True
+    return reply, named
 
 
 def render_chat(client: ApiClient, messages: list[Message]) -> None:
@@ -122,10 +126,13 @@ def render_chat(client: ApiClient, messages: list[Message]) -> None:
                     return
             _render_message(client, Message(role="user", content=text, photos=photos))
             with st.chat_message("assistant"):
-                reply = _stream_reply(client, chat_id, text, [photo.id for photo in photos])
-        # Rerun only when the answer changes what the panels on the right show: the rerun reloads
-        # the chat from the API and lays the page out again with the new photos and records.
-        # Otherwise there is no rerun, so the status box stays on screen until the next one.
+                reply, named = _stream_reply(client, chat_id, text, [photo.id for photo in photos])
+        if named:
+            refresh_chats()  # the sidebar was drawn before the chat had its name
+        # Rerun only when the answer changes what the rest of the page shows: the panels on the
+        # right (the rerun reloads the chat from the API and lays the page out again with the new
+        # photos and records) or the chat's name in the sidebar. Otherwise there is no rerun, so
+        # the status box stays on screen until the next one.
         shown = (latest_photos(messages), latest_records(messages))
-        if reply is not None and (reply.photos, reply.records) != shown:
+        if reply is not None and (named or (reply.photos, reply.records) != shown):
             st.rerun()

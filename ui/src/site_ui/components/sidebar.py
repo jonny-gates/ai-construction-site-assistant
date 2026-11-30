@@ -11,6 +11,12 @@ def _cached_chats(_client: ApiClient) -> list[ChatSummary]:
     return _client.list_chats()
 
 
+def refresh_chats() -> None:
+    """Forget the cached chat list, so the next run asks the API for it again. For when a chat
+    has just been added, named or deleted."""
+    _cached_chats.clear()
+
+
 @st.dialog("Delete chat?")
 def _confirm_delete(client: ApiClient, chat: ChatSummary) -> None:
     """Asked first, so one stray click on the bin can't lose a chat."""
@@ -28,7 +34,7 @@ def _confirm_delete(client: ApiClient, chat: ChatSummary) -> None:
         if st.session_state["chat_id"] == chat.id:
             st.session_state["chat_id"] = None
             st.session_state["panel"] = None
-        _cached_chats.clear()
+        refresh_chats()
         st.rerun()
 
 
@@ -57,7 +63,7 @@ def render_sidebar(client: ApiClient, chat_page: StreamlitPage, tasks_page: Stre
             else:
                 st.session_state["chat_id"] = chat.id
                 st.session_state["panel"] = None
-                _cached_chats.clear()
+                refresh_chats()
                 st.switch_page(chat_page)
 
         try:

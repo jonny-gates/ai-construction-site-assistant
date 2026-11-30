@@ -58,7 +58,8 @@ async def send_message(chat_id: uuid.UUID, body: MessageIn, request: Request) ->
 
 
 # The same turn as above, but sent back as it happens: one `data: {json}` line per agent step
-# (Server-Sent Events format), ending with a `final_answer` event.
+# (Server-Sent Events format), ending with a `final_answer` event. A chat's first turn has a
+# `title` event after that, carrying the name the chat was given.
 @router.post("/{chat_id}/messages/stream")
 async def stream_message(
     chat_id: uuid.UUID, body: MessageIn, request: Request

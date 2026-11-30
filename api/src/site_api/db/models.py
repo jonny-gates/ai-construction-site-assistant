@@ -37,6 +37,10 @@ from site_api.config import get_settings
 
 EMBEDDING_DIM = get_settings().embedding_dim
 
+# What a chat is called until it gets a name: one the client passes when it creates the chat, or
+# the one generated from its first message (see titles.py).
+DEFAULT_CHAT_TITLE = "New chat"
+
 
 class Base(DeclarativeBase):
     pass
@@ -46,7 +50,7 @@ class Chat(Base):
     __tablename__ = "chats"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    title: Mapped[str] = mapped_column(Text, nullable=False, default="New chat")
+    title: Mapped[str] = mapped_column(Text, nullable=False, default=DEFAULT_CHAT_TITLE)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
